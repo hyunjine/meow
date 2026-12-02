@@ -86,6 +86,7 @@ fun Dashboard(
     repoUniverse: RepoUniverse?,
     onToggleFavorite: (String) -> Unit,
     onToggleSidebarRepo: (String) -> Unit,
+    onMoveFavorite: (String, Int) -> Unit,
     discussions: CardDiscussionStore? = null,
 ) {
     Box(
@@ -95,7 +96,7 @@ fun Dashboard(
             is DashboardUiState.Loading -> CenteredLoading("PR 목록을 불러오는 중…")
             is DashboardUiState.Error -> CenteredError(state.failure, onRefresh)
             is DashboardUiState.Loaded -> CompositionLocalProvider(LocalCardDiscussions provides discussions) {
-                DashboardContent(state, onRefresh, onOpenPr, onOpenUrl, repoPrefs, repoUniverse, onToggleFavorite, onToggleSidebarRepo)
+                DashboardContent(state, onRefresh, onOpenPr, onOpenUrl, repoPrefs, repoUniverse, onToggleFavorite, onToggleSidebarRepo, onMoveFavorite)
             }
         }
     }
@@ -111,6 +112,7 @@ private fun DashboardContent(
     repoUniverse: RepoUniverse?,
     onToggleFavorite: (String) -> Unit,
     onToggleSidebarRepo: (String) -> Unit,
+    onMoveFavorite: (String, Int) -> Unit,
 ) {
     // #119 카드 본문(마크다운) 속 링크도 앱의 onOpenUrl 로 연다.
     val uriHandler = remember(onOpenUrl) {
@@ -135,6 +137,7 @@ private fun DashboardContent(
                 repoUniverse = repoUniverse,
                 onToggleFavorite = onToggleFavorite,
                 onToggleSidebarRepo = onToggleSidebarRepo,
+                onMoveFavorite = onMoveFavorite,
             )
         }
     }
@@ -155,6 +158,7 @@ private fun DashboardBody(
     repoUniverse: RepoUniverse?,
     onToggleFavorite: (String) -> Unit,
     onToggleSidebarRepo: (String) -> Unit,
+    onMoveFavorite: (String, Int) -> Unit,
 ) {
     // 0 = 리뷰 대기 PR, 1.. = 보조 섹션. 앱은 항상 리뷰 대기 PR 탭으로 시작한다.
     var selectedTab by rememberSaveable { mutableStateOf(0) }
@@ -351,6 +355,7 @@ private fun DashboardBody(
                         RepoSidebar(
                             repos = sidebarRepos,
                             onToggle = ::toggleSidebarRepo,
+                            onMove = onMoveFavorite,
                             onManage = { showRepoManager = true },
                             modifier = Modifier.width(SidebarWidth),
                         )

@@ -19,6 +19,16 @@ data class RepoPrefs(
             copy(favorites = favorites + repo)
         }
 
+    /** #179 즐겨찾기 [repo] 를 [toIndex] 자리로 옮긴다 (범위 밖이면 양 끝으로). 즐겨찾기에 없으면 그대로. */
+    fun moveFavorite(repo: String, toIndex: Int): RepoPrefs {
+        val from = favorites.indexOf(repo)
+        if (from < 0) return this
+        val rest = favorites - repo
+        val to = toIndex.coerceIn(0, rest.size)
+        if (to == from) return this
+        return copy(favorites = rest.subList(0, to) + repo + rest.subList(to, rest.size))
+    }
+
     /** 즐겨찾기 레포만 체크할 수 있다. */
     fun toggleChecked(repo: String): RepoPrefs = when {
         repo in checked -> copy(checked = checked - repo)

@@ -145,6 +145,14 @@ class DashboardViewModel(
         saveRepoPrefs()
     }
 
+    /** #179 사이드바 드래그로 즐겨찾기 순서 변경. 바로 저장한다. */
+    fun moveFavorite(repo: String, toIndex: Int) {
+        val moved = _repoPrefs.value.moveFavorite(repo, toIndex)
+        if (moved == _repoPrefs.value) return
+        _repoPrefs.value = moved
+        saveRepoPrefs()
+    }
+
     private fun saveRepoPrefs() {
         val prefs = _repoPrefs.value
         saveRepoList(FAVORITE_REPOS_FILE, prefs.favorites)

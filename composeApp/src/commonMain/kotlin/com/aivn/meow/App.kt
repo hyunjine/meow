@@ -214,6 +214,7 @@ fun App(
                             repoUniverse = repoUniverse,
                             onToggleFavorite = viewModel::toggleFavorite,
                             onToggleSidebarRepo = viewModel::toggleSidebarRepo,
+                            onMoveFavorite = viewModel::moveFavorite,
                             discussions = viewModel.discussions,
                         )
                     }

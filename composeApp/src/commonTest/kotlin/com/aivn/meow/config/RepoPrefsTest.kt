@@ -112,4 +112,16 @@ class RepoPrefsTest {
         assertEquals(listOf("Team-AIVN/ChatSea-Android", "hyunjine/meow"), prefs.favorites)
         assertEquals(prefs.favorites, prefs.checkedFavorites)
     }
+
+    @Test
+    fun `즐겨찾기 순서 이동`() {
+        val prefs = RepoPrefs(listOf("a/1", "b/2", "c/3", "d/4"), setOf("b/2"))
+        assertEquals(listOf("b/2", "c/3", "a/1", "d/4"), prefs.moveFavorite("a/1", 2).favorites)
+        assertEquals(listOf("d/4", "a/1", "b/2", "c/3"), prefs.moveFavorite("d/4", 0).favorites)
+        assertEquals(listOf("a/1", "c/3", "d/4", "b/2"), prefs.moveFavorite("b/2", 99).favorites)
+        assertEquals(listOf("c/3", "a/1", "b/2", "d/4"), prefs.moveFavorite("c/3", -1).favorites)
+        assertEquals(setOf("b/2"), prefs.moveFavorite("a/1", 3).checked)
+        assertEquals(prefs, prefs.moveFavorite("a/1", 0))
+        assertEquals(prefs, prefs.moveFavorite("x/9", 1))
+    }
 }
