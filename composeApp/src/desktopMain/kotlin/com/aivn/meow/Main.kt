@@ -18,6 +18,7 @@ import com.aivn.meow.notify.MacNotifier
 import com.aivn.meow.notify.isMacOs
 import com.aivn.meow.schedule.openOutlookCalendar
 import com.aivn.meow.ui.MeowNotice
+import com.aivn.meow.ui.cafeteria.TrackpadMagnify
 import com.aivn.meow.ui.markdown.githubMarkdownToPlainText
 import io.ktor.client.engine.cio.CIO
 import java.awt.Desktop
@@ -33,6 +34,8 @@ fun main() {
     System.setProperty("apple.awt.enableTemplateImages", "true")
     // 메뉴 바 앱 이름 (.app 없이 실행하면 기본값이 메인 클래스 이름 MainKt). AWT 초기화 전에 지정해야 한다.
     System.setProperty("apple.awt.application.name", "Meow")
+    // #185 구내식당 메뉴표 크게 보기에서 트랙패드 핀치로 확대할 수 있게 한다.
+    TrackpadMagnify.install()
     runApp()
 }
 
