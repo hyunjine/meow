@@ -3,8 +3,8 @@ package com.aivn.meow.ui.cafeteria
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,6 +47,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -80,7 +81,7 @@ private object FullWindowPosition : PopupPositionProvider {
     ): IntOffset = IntOffset.Zero
 }
 
-/** 사진 · 메뉴표 크게 보기. 중식은 ← → 로 넘기고, 메뉴표는 스크롤로 확대 · 드래그로 이동한다. esc · 바깥 클릭으로 닫는다. */
+/** 사진 · 메뉴표 크게 보기. 중식은 ← → 로 넘기고, 메뉴표는 스크롤 · 핀치로 확대 · 드래그로 이동한다. esc · 바깥 클릭으로 닫는다. */
 @Composable
 internal fun CafeteriaLightbox(
     target: LightboxTarget,
@@ -239,38 +240,56 @@ private fun CircleButton(text: String, size: Int, fontSize: Int, onClick: () -> 
     }
 }
 
-/** 스크롤로 확대(커서 기준) · 드래그로 이동 · 더블클릭으로 원래 크기. */
+/** 스크롤 · 핀치로 확대(커서 · 손가락 기준) · 드래그로 이동 · 더블클릭으로 원래 크기. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ZoomableImage(photo: CafeteriaPhoto, contentDescription: String, modifier: Modifier) {
     var scale by remember(photo) { mutableFloatStateOf(1f) }
     var offset by remember(photo) { mutableStateOf(Offset.Zero) }
+    var boxSize by remember { mutableStateOf(IntSize.Zero) }
+    // #185 트랙패드 핀치는 위치가 없어 마지막 커서 위치를 기준으로 확대한다.
+    var pointer by remember { mutableStateOf<Offset?>(null) }
+
+    /** [at] 아래 지점이 제자리에 있도록 [factor] 배 확대 · 축소한다. */
+    fun zoomAt(factor: Float, at: Offset) {
+        val newScale = (scale * factor).coerceIn(1f, MAX_ZOOM)
+        if (newScale == scale) return
+        val p = at - Offset(boxSize.width / 2f, boxSize.height / 2f)
+        offset = if (newScale == 1f) Offset.Zero else p - (p - offset) * (newScale / scale)
+        scale = newScale
+    }
+
+    LaunchedEffect(photo) {
+        trackpadMagnifyEvents.collect { delta ->
+            zoomAt(1f + delta, pointer ?: Offset(boxSize.width / 2f, boxSize.height / 2f))
+        }
+    }
     Box(
         modifier = modifier
+            .onSizeChanged { boxSize = it }
             .pointerInput(photo) {
                 awaitPointerEventScope {
                     while (true) {
                         val event = awaitPointerEvent()
-                        if (event.type != PointerEventType.Scroll) continue
                         val change = event.changes.firstOrNull() ?: continue
-                        val delta = change.scrollDelta.y
-                        if (delta == 0f) continue
-                        val newScale = (scale * (if (delta < 0) 1.12f else 1f / 1.12f)).coerceIn(1f, MAX_ZOOM)
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val p = change.position - center
-                        // 커서 아래 지점이 제자리에 있도록 이동량을 맞춘다.
-                        offset = if (newScale == 1f) Offset.Zero else p - (p - offset) * (newScale / scale)
-                        scale = newScale
-                        change.consume()
+                        when (event.type) {
+                            PointerEventType.Move, PointerEventType.Enter -> pointer = change.position
+                            PointerEventType.Exit -> pointer = null
+                            PointerEventType.Scroll -> {
+                                val delta = change.scrollDelta.y
+                                if (delta == 0f) continue
+                                zoomAt(if (delta < 0) 1.12f else 1f / 1.12f, change.position)
+                                change.consume()
+                            }
+                        }
                     }
                 }
             }
+            // #185 두 손가락 핀치(iOS)로 확대 · 축소, 확대된 상태에서는 드래그로 이동.
             .pointerInput(photo) {
-                detectDragGestures { change, drag ->
-                    if (scale > 1f) {
-                        change.consume()
-                        offset += drag
-                    }
+                detectTransformGestures { centroid, pan, zoom, _ ->
+                    if (zoom != 1f) zoomAt(zoom, centroid)
+                    if (scale > 1f) offset += pan
                 }
             }
             .pointerInput(photo) {
