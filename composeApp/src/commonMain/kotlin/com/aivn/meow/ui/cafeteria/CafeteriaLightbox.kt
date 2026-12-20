@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
@@ -47,7 +49,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -122,6 +125,15 @@ internal fun CafeteriaLightbox(
         onChange(target.copy(index = (index + delta + photos.size) % photos.size))
     }
 
+    // #187 메뉴표 확대 상태. 제스처는 크게 보기 전체 화면에서 받는다 — 폰에서는 메뉴표가 작아 핀치하는 손가락이
+    // 이미지 밖에 걸치기 쉬운데, 이미지에서만 받으면 바깥 손가락은 '바깥 눌러 닫기' 로 가 버려 확대가 안 됐다.
+    val zoom = remember(photo) { ZoomState() }
+    if (!isLunch) {
+        LaunchedEffect(zoom) {
+            trackpadMagnifyEvents.collect { delta -> zoom.zoomAt(1f + delta, zoom.pointer ?: zoom.imageBounds.center) }
+        }
+    }
+
     val focusRequester = remember { FocusRequester() }
     Popup(popupPositionProvider = FullWindowPosition, onDismissRequest = onClose, properties = PopupProperties(focusable = true)) {
         Box(
@@ -139,7 +151,13 @@ internal fun CafeteriaLightbox(
                         else -> false
                     }
                 }
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+                .then(
+                    if (isLunch) {
+                        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
+                    } else {
+                        Modifier.zoomGestures(zoom, key = photo, onTapOutside = onClose)
+                    },
+                ),
         ) {
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
             // #165 폰: 사진을 화면 폭에 가깝게, 위 · 아래 버튼은 safe area 안쪽에.
@@ -158,20 +176,20 @@ internal fun CafeteriaLightbox(
                     .sizeIn(maxWidth = 1100.dp, maxHeight = 660.dp)
                     .aspectRatio(photo.ratio(default = if (isLunch) 4f / 3f else 1.4f))
                     .clip(RoundedCornerShape(10.dp))
-                    // 이미지 위 클릭은 닫지 않는다.
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 if (isLunch) {
                     KakaoImage(
                         url = photo.xlarge,
                         contentDescription = title,
                         contentScale = ContentScale.Fit,
                         placeholderUrls = listOf(photo.large, photo.medium),
-                        modifier = imageModifier,
+                        // 이미지 위 클릭은 닫지 않는다.
+                        modifier = imageModifier
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
                     )
                     Text(text = "${index + 1} / ${photos.size}", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Hint(if (compact) "‹ › 로 넘기기 · 바깥을 눌러 닫기" else "← → 로 넘기기 · esc 로 닫기")
                 } else {
-                    ZoomableImage(photo = photo, contentDescription = title, modifier = imageModifier)
+                    ZoomableImage(photo = photo, contentDescription = title, state = zoom, modifier = imageModifier)
                     Hint(if (compact) "바깥을 눌러 닫기 · 핀치로 확대" else "esc 로 닫기 · 스크롤/핀치로 확대")
                 }
             }
@@ -240,76 +258,85 @@ private fun CircleButton(text: String, size: Int, fontSize: Int, onClick: () -> 
     }
 }
 
-/** 스크롤 · 핀치로 확대(커서 · 손가락 기준) · 드래그로 이동 · 더블클릭으로 원래 크기. */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun ZoomableImage(photo: CafeteriaPhoto, contentDescription: String, modifier: Modifier) {
-    var scale by remember(photo) { mutableFloatStateOf(1f) }
-    var offset by remember(photo) { mutableStateOf(Offset.Zero) }
-    var boxSize by remember { mutableStateOf(IntSize.Zero) }
-    // #185 트랙패드 핀치는 위치가 없어 마지막 커서 위치를 기준으로 확대한다.
-    var pointer by remember { mutableStateOf<Offset?>(null) }
+/** 메뉴표 확대 · 이동 상태. 좌표는 모두 크게 보기 전체 화면 기준. */
+@Stable
+internal class ZoomState {
+    var scale by mutableFloatStateOf(1f)
+    var offset by mutableStateOf(Offset.Zero)
+
+    /** 확대 전 이미지 영역. */
+    var imageBounds by mutableStateOf(Rect.Zero)
+
+    /** 마지막 커서 위치. 위치 없는 트랙패드 핀치의 기준점. */
+    var pointer: Offset? = null
 
     /** [at] 아래 지점이 제자리에 있도록 [factor] 배 확대 · 축소한다. */
     fun zoomAt(factor: Float, at: Offset) {
         val newScale = (scale * factor).coerceIn(1f, MAX_ZOOM)
         if (newScale == scale) return
-        val p = at - Offset(boxSize.width / 2f, boxSize.height / 2f)
+        val p = at - imageBounds.center
         offset = if (newScale == 1f) Offset.Zero else p - (p - offset) * (newScale / scale)
         scale = newScale
     }
 
-    LaunchedEffect(photo) {
-        trackpadMagnifyEvents.collect { delta ->
-            zoomAt(1f + delta, pointer ?: Offset(boxSize.width / 2f, boxSize.height / 2f))
-        }
+    fun reset() {
+        scale = 1f
+        offset = Offset.Zero
     }
-    Box(
-        modifier = modifier
-            .onSizeChanged { boxSize = it }
-            .pointerInput(photo) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull() ?: continue
-                        when (event.type) {
-                            PointerEventType.Move, PointerEventType.Enter -> pointer = change.position
-                            PointerEventType.Exit -> pointer = null
-                            PointerEventType.Scroll -> {
-                                val delta = change.scrollDelta.y
-                                if (delta == 0f) continue
-                                zoomAt(if (delta < 0) 1.12f else 1f / 1.12f, change.position)
-                                change.consume()
-                            }
-                        }
+}
+
+/**
+ * 스크롤 · 핀치로 확대(커서 · 손가락 기준) · 확대 상태에서 드래그로 이동 · 이미지 더블클릭으로 원래 크기 · 이미지 바깥 클릭으로 닫기.
+ * 크게 보기 전체 화면에 붙여, 손가락 하나가 이미지 밖에 있어도 핀치가 된다 (#187).
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun Modifier.zoomGestures(state: ZoomState, key: Any, onTapOutside: () -> Unit): Modifier = this
+    .pointerInput(key) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull() ?: continue
+                when (event.type) {
+                    PointerEventType.Move, PointerEventType.Enter -> state.pointer = change.position
+                    PointerEventType.Exit -> state.pointer = null
+                    PointerEventType.Scroll -> {
+                        val delta = change.scrollDelta.y
+                        if (delta == 0f) continue
+                        state.zoomAt(if (delta < 0) 1.12f else 1f / 1.12f, change.position)
+                        change.consume()
                     }
                 }
             }
-            // #185 두 손가락 핀치(iOS)로 확대 · 축소, 확대된 상태에서는 드래그로 이동.
-            .pointerInput(photo) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    if (zoom != 1f) zoomAt(zoom, centroid)
-                    if (scale > 1f) offset += pan
-                }
-            }
-            .pointerInput(photo) {
-                detectTapGestures(onDoubleTap = {
-                    scale = 1f
-                    offset = Offset.Zero
-                })
-            },
-    ) {
-        KakaoImage(
-            url = photo.xlarge,
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            placeholderUrls = listOf(photo.large, photo.medium),
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = offset.x
-                translationY = offset.y
-            },
+        }
+    }
+    .pointerInput(key) {
+        detectTransformGestures { centroid, pan, zoom, _ ->
+            if (zoom != 1f) state.zoomAt(zoom, centroid)
+            if (state.scale > 1f) state.offset += pan
+        }
+    }
+    .pointerInput(key) {
+        detectTapGestures(
+            onDoubleTap = { if (state.imageBounds.contains(it)) state.reset() },
+            onTap = { if (!state.imageBounds.contains(it)) onTapOutside() },
         )
     }
+
+/** [state] 대로 확대 · 이동해 그리는 메뉴표. 제스처는 [zoomGestures] 가 받는다. */
+@Composable
+private fun ZoomableImage(photo: CafeteriaPhoto, contentDescription: String, state: ZoomState, modifier: Modifier) {
+    KakaoImage(
+        url = photo.xlarge,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Fit,
+        placeholderUrls = listOf(photo.large, photo.medium),
+        modifier = modifier
+            .onGloballyPositioned { state.imageBounds = it.boundsInRoot() }
+            .graphicsLayer {
+                scaleX = state.scale
+                scaleY = state.scale
+                translationX = state.offset.x
+                translationY = state.offset.y
+            },
+    )
 }
