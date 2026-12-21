@@ -85,11 +85,13 @@ compose.desktop {
         jvmArgs += listOf("-Dapple.awt.enableTemplateImages=true")
         // ./gradlew run 처럼 .app 없이 실행해도 Dock 에 java, 메뉴 바에 MainKt 대신 Meow 로 보이게 한다.
         jvmArgs += listOf("-Xdock:name=Meow", "-Dapple.awt.application.name=Meow")
+        // #185 트랙패드 핀치(com.apple.eawt.event 제스처 API)를 리플렉션으로 쓰기 위해 내보낸다.
+        jvmArgs += listOf("--add-exports=java.desktop/com.apple.eawt.event=ALL-UNNAMED")
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg)
             packageName = "Meow"
-            packageVersion = "1.8.0"
+            packageVersion = "1.8.1"
             description = "Personal PR review dashboard for Team-AIVN"
             copyright = "© 2026 aivn"
             vendor = "aivn"
