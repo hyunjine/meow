@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
@@ -57,11 +58,26 @@ class ZoomGesturesTest {
     }
 
     @Test
-    fun tapOutsideImageCloses() = zoomTest { _, closed ->
+    fun tapOutsideImageClosesImmediately() = zoomTest { _, closed ->
+        mainClock.autoAdvance = false
         onNodeWithTag("area").performTouchInput { click(Offset(10f, 10f)) }
-        mainClock.advanceTimeBy(1_000)
-        waitForIdle()
+        // 더블탭 대기(약 300ms) 없이 바로 닫혀야 한다.
+        mainClock.advanceTimeByFrame()
         assertTrue(closed())
+    }
+
+    @Test
+    fun doubleTapOnImageResetsZoom() = zoomTest { state, closed ->
+        val c = 200f * density.density
+        onNodeWithTag("area").performTouchInput {
+            pinch(Offset(c - 20f, c), Offset(c - 60f, c), Offset(c + 20f, c), Offset(c + 60f, c))
+        }
+        waitForIdle()
+        assertTrue(state.scale > 1f)
+        onNodeWithTag("area").performTouchInput { doubleClick(center) }
+        waitForIdle()
+        assertEquals(1f, state.scale)
+        assertFalse(closed())
     }
 
     @Test
@@ -71,5 +87,19 @@ class ZoomGesturesTest {
         waitForIdle()
         assertFalse(closed())
         assertEquals(1f, state.scale)
+    }
+
+    @Test
+    fun tapOutsideAfterPinchCloses() = zoomTest { state, closed ->
+        val c = 200f * density.density
+        onNodeWithTag("area").performTouchInput {
+            pinch(Offset(c - 20f, c), Offset(c - 60f, c), Offset(c + 20f, c), Offset(c + 60f, c))
+        }
+        waitForIdle()
+        assertTrue(state.scale > 1f)
+        onNodeWithTag("area").performTouchInput { click(Offset(10f, 10f)) }
+        mainClock.advanceTimeBy(1_000)
+        waitForIdle()
+        assertTrue(closed())
     }
 }

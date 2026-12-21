@@ -3,8 +3,10 @@ package com.aivn.meow.ui.cafeteria
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -316,10 +318,18 @@ internal fun Modifier.zoomGestures(state: ZoomState, key: Any, onTapOutside: () 
         }
     }
     .pointerInput(key) {
-        detectTapGestures(
-            onDoubleTap = { if (state.imageBounds.contains(it)) state.reset() },
-            onTap = { if (!state.imageBounds.contains(it)) onTapOutside() },
-        )
+        // #187 detectTapGestures 에 onDoubleTap 을 주면 모든 탭이 두 번째 탭을 기다리느라(약 0.3초) 늦게 처리돼
+        // 바깥 눌러 닫기가 느렸다. 바깥 탭은 손을 떼자마자 닫고, 더블탭 대기는 이미지 위에서만 한다.
+        awaitEachGesture {
+            val down = awaitFirstDown()
+            if (waitForUpOrCancellation() == null) return@awaitEachGesture
+            if (!state.imageBounds.contains(down.position)) {
+                onTapOutside()
+                return@awaitEachGesture
+            }
+            val second = withTimeoutOrNull(viewConfiguration.doubleTapTimeoutMillis) { awaitFirstDown() } ?: return@awaitEachGesture
+            if (waitForUpOrCancellation() != null && state.imageBounds.contains(second.position)) state.reset()
+        }
     }
 
 /** [state] 대로 확대 · 이동해 그리는 메뉴표. 제스처는 [zoomGestures] 가 받는다. */
