@@ -13,20 +13,24 @@ import com.aivn.meow.model.SectionItem
 import com.aivn.meow.theme.MeowColors
 import com.aivn.meow.ui.MeowNotice
 import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.postgrest.Postgrest
-import io.github.jan.supabase.postgrest.query.filter.FilterOperator
-import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.Realtime
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
-import io.github.jan.supabase.realtime.postgresChangeFlow
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
 
 @Serializable
@@ -61,51 +65,48 @@ private data class NotifyEventRow(
 )
 
 /**
- * Supabase Realtime 을 통해 `pr_events`(리뷰 요청) · `notify_events`(#3 멘션 · 새 댓글 · 할당 · 내 PR 리뷰, #84 내 PR 댓글 ·
- * Comment 리뷰 · 참여한 스레드 댓글)의
- * INSERT 를 한 채널로 구독해 [MeowNotice] 로 매핑한다. 서버 필터와 같은 조건으로 로컬에서도 한 번 더 거른다.
+ * #189 내 Broadcast 채널([MeowSubscription.topic])을 구독해 gh-webhook 이 보낸 알림을 [MeowNotice] 로 매핑한다.
+ * `review_request` 는 리뷰 요청, `notify` 는 멘션 · 댓글 · 답글 · 할당 · 내 PR 리뷰.
+ * 채널 이름은 GitHub 토큰으로 본인을 확인한 뒤에만 받으므로([SubscriptionClient]), 공개 키만으로는 구독할 수 없다.
  */
 class RealtimeService(private val config: SupabaseConfig) {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    private val client = createSupabaseClient(config.url, config.anonKey) {
-        install(Realtime)
-        install(Postgrest)
-    }
 
-    fun subscribeNotices(login: String): Flow<MeowNotice> = flow {
-        // notify_events.target_login 은 소문자로 저장된다 (GitHub login 은 대소문자 무시).
-        val target = login.lowercase()
-        val channel = client.channel("meow_${login}")
-        val reviewRequests = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
-            table = "pr_events"
-            filter("requested_reviewer", FilterOperator.EQ, login)
-        }.mapNotNull { action ->
-            runCatching { json.decodeFromJsonElement(PrEventRow.serializer(), action.record) }
-                .getOrNull()
-                ?.takeIf { it.requestedReviewer == login }
-                ?.let { MeowNotice.ReviewRequested(it.toDomain()) }
-        }
-        val others = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
-            table = "notify_events"
-            filter("target_login", FilterOperator.EQ, target)
-        }.mapNotNull { action ->
-            runCatching { json.decodeFromJsonElement(NotifyEventRow.serializer(), action.record) }
-                .getOrNull()
-                ?.takeIf { it.targetLogin == target }
-                ?.toNotice()
-        }
-        channel.subscribe()
+    /** [onReconnected] 는 끊겼던 구독이 다시 붙을 때마다 불린다 (첫 구독은 제외). */
+    fun subscribeNotices(topic: String, login: String, onReconnected: () -> Unit): Flow<MeowNotice> = channelFlow {
+        val client = createSupabaseClient(config.url, config.anonKey) { install(Realtime) }
         try {
-            merge(reviewRequests, others).collect { emit(it) }
+            val channel = client.channel(topic)
+            val reviewRequests = channel.broadcastFlow<JsonObject>("review_request").mapNotNull { payload ->
+                runCatching { json.decodeFromJsonElement(PrEventRow.serializer(), payload) }
+                    .getOrNull()
+                    ?.takeIf { it.requestedReviewer.equals(login, ignoreCase = true) }
+                    ?.let { MeowNotice.ReviewRequested(it.toDomain()) }
+            }
+            val others = channel.broadcastFlow<JsonObject>("notify").mapNotNull { payload ->
+                runCatching { json.decodeFromJsonElement(NotifyEventRow.serializer(), payload) }
+                    .getOrNull()
+                    ?.takeIf { it.targetLogin.equals(login, ignoreCase = true) }
+                    ?.toNotice()
+            }
+            launch {
+                channel.status
+                    .filter { it == RealtimeChannel.Status.SUBSCRIBED }
+                    .drop(1)
+                    .collect { onReconnected() }
+            }
+            launch { merge(reviewRequests, others).collect { send(it) } }
+            channel.subscribe()
+            awaitCancellation()
         } finally {
-            runCatching { channel.unsubscribe() }
+            withContext(NonCancellable) { runCatching { client.close() } }
         }
-    }.onCompletion { runCatching { client.close() } }
+    }
 }
 
 /**
- * 60초 조회 섹션의 [SectionItem] 과 같은 모양으로 매핑해 #66 알림 문구를 그대로 쓴다.
+ * 전체 조회 섹션의 [SectionItem] 과 같은 모양으로 매핑해 #66 알림 문구를 그대로 쓴다.
  * 새 댓글은 detail · body 를 섹션과 같은 형식("@작성자 님의 댓글", 댓글 본문)으로, 멘션은 멘션한 사람을 작성자로 둔다.
  * #84 새 댓글 계열 kind 는 url 이 댓글(리뷰) url 이라 섹션 항목과 같은 url 로 중복이 걸러진다.
  */
@@ -120,6 +121,8 @@ private fun NotifyEventRow.toNotice(): MeowNotice? {
         "pr_comment" -> CommentSource.MyPr
         "pr_review_comment" -> CommentSource.PrReview
         "thread_comment" -> CommentSource.Thread
+        "line_comment" -> CommentSource.LineComment
+        "line_reply" -> CommentSource.LineReply
         else -> null
     }
     val item = SectionItem(
@@ -169,7 +172,7 @@ private fun PrEventRow.toDomain(): PullRequest {
         author = authorLogin,
         authorInitials = initialsFrom(authorLogin),
         relativeTime = "방금 업데이트",
-        updatedAtIso = "", // Realtime 이벤트엔 GitHub updated_at 이 없음 — 대시보드 카드는 다음 폴링에서 정확해짐
+        updatedAtIso = "", // Realtime 이벤트엔 GitHub updated_at 이 없음 — 대시보드 카드는 이어지는 전체 조회에서 정확해짐
         isDraft = isDraft,
         ci = CiStatus.Pending,
         labels = labels.take(4).map { Label(text = it.name, color = hexColorOrFallback(it.color, color)) },

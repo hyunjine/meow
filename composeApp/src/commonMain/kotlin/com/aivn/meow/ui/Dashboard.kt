@@ -88,6 +88,7 @@ fun Dashboard(
     onToggleSidebarRepo: (String) -> Unit,
     onMoveFavorite: (String, Int) -> Unit,
     discussions: CardDiscussionStore? = null,
+    webhookWarning: String? = null,
 ) {
     Box(
         modifier = Modifier.fillMaxSize().background(MeowColors.Background),
@@ -96,7 +97,7 @@ fun Dashboard(
             is DashboardUiState.Loading -> CenteredLoading("PR 목록을 불러오는 중…")
             is DashboardUiState.Error -> CenteredError(state.failure, onRefresh)
             is DashboardUiState.Loaded -> CompositionLocalProvider(LocalCardDiscussions provides discussions) {
-                DashboardContent(state, onRefresh, onOpenPr, onOpenUrl, repoPrefs, repoUniverse, onToggleFavorite, onToggleSidebarRepo, onMoveFavorite)
+                DashboardContent(state, onRefresh, onOpenPr, onOpenUrl, repoPrefs, repoUniverse, onToggleFavorite, onToggleSidebarRepo, onMoveFavorite, webhookWarning)
             }
         }
     }
@@ -113,6 +114,7 @@ private fun DashboardContent(
     onToggleFavorite: (String) -> Unit,
     onToggleSidebarRepo: (String) -> Unit,
     onMoveFavorite: (String, Int) -> Unit,
+    webhookWarning: String?,
 ) {
     // #119 카드 본문(마크다운) 속 링크도 앱의 onOpenUrl 로 연다.
     val uriHandler = remember(onOpenUrl) {
@@ -138,6 +140,7 @@ private fun DashboardContent(
                 onToggleFavorite = onToggleFavorite,
                 onToggleSidebarRepo = onToggleSidebarRepo,
                 onMoveFavorite = onMoveFavorite,
+                webhookWarning = webhookWarning,
             )
         }
     }
@@ -159,6 +162,7 @@ private fun DashboardBody(
     onToggleFavorite: (String) -> Unit,
     onToggleSidebarRepo: (String) -> Unit,
     onMoveFavorite: (String, Int) -> Unit,
+    webhookWarning: String?,
 ) {
     // 0 = 리뷰 대기 PR, 1.. = 보조 섹션. 앱은 항상 리뷰 대기 PR 탭으로 시작한다.
     var selectedTab by rememberSaveable { mutableStateOf(0) }
@@ -346,6 +350,7 @@ private fun DashboardBody(
                 state.refreshError?.let { failure ->
                     RefreshErrorBanner(failure = failure, onRetry = onRefresh, modifier = Modifier.fillMaxWidth())
                 }
+                webhookWarning?.let { WebhookWarningBanner(it, Modifier.fillMaxWidth()) }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -620,6 +625,21 @@ private fun RefreshErrorBanner(failure: LoadFailure, onRetry: () -> Unit, modifi
             }
         }
         RetryButton(onClick = onRetry)
+    }
+}
+
+/** #189 체크했지만 실시간 알림을 받을 수 없는 레포 안내. */
+@Composable
+private fun WebhookWarningBanner(message: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .glassSurface(corner = 20.dp, borderColor = MeowColors.Warning.copy(alpha = 0.45f), elevation = 4.dp)
+            .background(MeowColors.Warning.copy(alpha = 0.06f))
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(text = "일부 레포는 실시간 알림이 오지 않아요", style = MeowType.SectionHeading, color = MeowColors.TextPrimary)
+        SelectionContainer { Text(text = message, style = MeowType.Meta, color = MeowColors.TextSecondary) }
     }
 }
 

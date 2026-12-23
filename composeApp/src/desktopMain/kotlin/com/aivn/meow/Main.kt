@@ -70,6 +70,7 @@ private fun runApp() = application {
                 githubClientFactory = { token -> GithubClient({ readGithubToken() ?: token }, CIO) },
                 onOpenUrl = ::openUrlInBrowser,
                 msEngine = CIO,
+                subscriptionClient = "mac",
                 onNotices = { notices -> notices.toNotifications().forEach(notify) },
                 onOpenOutlookCalendar = { openOutlookCalendar(::openUrlInBrowser) },
             )
@@ -96,6 +97,8 @@ private fun MeowNotice.kindLabel(): String = when (this) {
         CommentSource.MyPr -> "내 PR 댓글"
         CommentSource.PrReview -> "리뷰 의견"
         CommentSource.Thread -> "참여 스레드 댓글"
+        CommentSource.LineComment -> "코드 줄 댓글"
+        CommentSource.LineReply -> "내 댓글 답글"
     }
     is MeowNotice.Assigned -> "할당 이슈"
     is MeowNotice.MyPrReviewed -> if (approved) "내 PR 승인" else "내 PR 변경 요청"
@@ -113,6 +116,8 @@ private fun MeowNotice.toNotification(): DesktopNotice {
                 CommentSource.MyPr -> "내 PR 에 새 댓글"
                 CommentSource.PrReview -> "내 PR 리뷰 의견"
                 CommentSource.Thread -> "참여한 스레드에 새 댓글"
+                CommentSource.LineComment -> "내 PR 코드에 새 댓글"
+                CommentSource.LineReply -> "내 댓글에 새 답글"
             }
             "$heading · ${item.repo}" to "#${item.number} · ${item.title}" + commentPreview(item)
         }

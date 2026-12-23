@@ -41,6 +41,10 @@ enum class CommentSource(val label: String) {
     PrReview("Comment 리뷰"),
     /** 남의 이슈 · PR 중 내가 댓글을 단 스레드. */
     Thread("참여한 스레드"),
+    /** #189 내 PR 의 코드 줄에 달린 댓글. */
+    LineComment("코드 줄 댓글"),
+    /** #189 남의 PR 에서 내가 참여한 코드 줄 대화의 답글. */
+    LineReply("내 댓글 답글"),
 }
 
 /**
