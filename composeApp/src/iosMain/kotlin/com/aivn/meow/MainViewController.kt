@@ -38,6 +38,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
             githubClientFactory = { token -> GithubClient({ token }, Darwin) },
             onOpenUrl = ::openUrl,
             msEngine = Darwin,
+            subscriptionClient = "ios",
             onOpenOutlookCalendar = { openOutlookCalendar() },
             compact = true,
             githubConnected = githubConnected,

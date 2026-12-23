@@ -22,6 +22,7 @@ import kotlin.time.Instant
  * 마지막 확인 이후 다른 사람이 단 것 중
  * - 내가 작성한 이슈 · PR 의 댓글, 내 PR 의 Comment 리뷰
  * - 내가 댓글 · 리뷰로 참여한 남의 이슈 · PR 에서 내 마지막 참여 이후 달린 댓글
+ * - #189 내 PR 의 코드 줄 댓글, 내가 참여한 코드 줄 대화의 답글
  * 고르는 기준은 [newCommentsFor]. 카드에는 출처 칩을 붙인다.
  * #29 확인 시각은 탭 바의 '모두 확인' 으로 갱신하며, 저장된 값이 없으면 최근 7일을 기준으로 한다.
  */
@@ -82,5 +83,7 @@ object MyIssueCommentsSection : DashboardSection {
         CommentSource.MyPr -> MeowColors.Brand
         CommentSource.PrReview -> MeowColors.Violet
         CommentSource.Thread -> MeowColors.Grey
+        CommentSource.LineComment -> MeowColors.Violet
+        CommentSource.LineReply -> MeowColors.Brand
     }
 }

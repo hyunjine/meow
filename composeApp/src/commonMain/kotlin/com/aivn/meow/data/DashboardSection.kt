@@ -10,7 +10,7 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * 리뷰 대기 PR 탭 옆에 붙는 보조 섹션 탭 정의. 구현체는 `ui/sections/<Name>Section.kt` 에 두고
- * `ui/sections/DashboardSections.kt` 목록에 등록한다. 로딩 · 폴링 · 렌더링은 공통 흐름이 처리한다.
+ * `ui/sections/DashboardSections.kt` 목록에 등록한다. 로딩 · 새로고침 · 렌더링은 공통 흐름이 처리한다.
  */
 interface DashboardSection {
     /** 섹션 식별자. 새로고침 간 결과를 이어 붙이는 키로 쓰인다. */

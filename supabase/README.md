@@ -4,11 +4,16 @@ Meow 데스크톱 앱이 GitHub 이벤트를 실시간으로 받아 macOS 알림
 
 ```
 GitHub Webhook  →  Supabase Edge Function (gh-webhook)
-                          ↓ INSERT
+                          ↓ 체크한 레포(repo_subscriptions)의 알림만 INSERT
           Postgres · pr_events (리뷰 요청) / notify_events (그 밖의 알림)
-                          ↓ Realtime (WebSocket)
+                          ↓ Realtime Broadcast (사람별 채널)
                     Meow.app → macOS 알림
+
+Meow.app  →  meow-subscriptions  →  체크 목록 저장 + 웹훅이 없는 레포에 웹훅 등록
 ```
+
+앱은 사이드바 체크가 바뀔 때마다 `meow-subscriptions` 에 목록을 보냅니다. 본인 확인과 웹훅 등록은 요청에 실린 GitHub 토큰으로 하고
+(저장하지 않음), 응답으로 내 채널 이름을 받아 구독합니다. 알림 테이블은 공개 키(anon)로 읽을 수 없습니다.
 
 | GitHub 이벤트 | 조건 | 저장 | 알림 받는 사람 |
 | --- | --- | --- | --- |
@@ -22,24 +27,21 @@ GitHub Webhook  →  Supabase Edge Function (gh-webhook)
 | `issue_comment` | `created` 댓글의 `@멘션` | `notify_events` · `mentioned` | 멘션된 사람 (작성자 본인 제외) |
 | `pull_request_review` | `submitted` · `approved` / `changes_requested` | `notify_events` · `pr_review` | PR 작성자 |
 | `pull_request_review` | `submitted` · `commented` · 본문 있음 | `notify_events` · `pr_review_comment` (+ 본문 `@멘션` 은 `mentioned`) | PR 작성자 |
+| `pull_request_review_comment` | `created` · PR 작성자 ≠ 댓글 작성자 | `notify_events` · `line_comment` | PR 작성자 |
+| `pull_request_review_comment` | `created` · 앞서 댓글을 단 코드 줄 대화 | `notify_events` · `line_reply` (+ `@멘션` 은 `mentioned`) | 대화 참여자 |
 
 `notify_events.target_login` 은 소문자로 저장되고, 같은 delivery 의 재전송은 `(delivery_id, kind, target_login)` unique 로 무시됩니다.
-같은 댓글 · 리뷰에서 멘션된 사람에게는 `new_comment` · `pr_comment` · `pr_review_comment` · `thread_comment` 대신 `mentioned` 한 건만 보냅니다.
+같은 댓글 · 리뷰에서 멘션된 사람에게는 `new_comment` · `pr_comment` · `pr_review_comment` · `thread_comment` · `line_comment` · `line_reply` 대신 `mentioned` 한 건만 보냅니다.
 
 참여한 스레드는 `thread_participants(repo_full_name, number, login, last_commented_at)` 에 웹훅으로 본 댓글 · 리뷰 작성자(봇 제외)를
-기록해 판단합니다. 이 테이블이 생기기 전의 참여는 서버가 모르므로, 그런 스레드는 앱의 60초 조회('새 댓글' 탭)가 알립니다.
+기록해 판단합니다. 이 테이블이 생기기 전의 참여는 서버가 모르므로, 그런 스레드는 앱의 전체 조회(포그라운드 · 동기화 · 화면 진입 · 실시간 재연결)가 알립니다.
+코드 줄 대화는 `line_thread_participants(repo_full_name, root_comment_id, login)` 로 같은 방식으로 판단합니다.
 
 ## 1. 사전 준비
 
 - [Supabase CLI](https://supabase.com/docs/guides/cli) (`brew install supabase/tap/supabase`)
 - Supabase 계정 (free tier 로 충분)
-- Team-AIVN 조직에서 hyunjine 이 **admin 권한을 가진 저장소** 목록:
-    - `ChatSea-Android`
-    - `ChatSea-Apple`
-    - `ChatSeaAPI-Android`
-    - `mms-agent-kmp`
-    - `mms-agent-kmp-integration-tester`
-    - `mms-kmp-ios`
+- 체크할 레포의 **admin 권한** (웹훅 자동 등록용)
 
 ## 2. Supabase 프로젝트 생성
 
@@ -59,7 +61,7 @@ supabase db reset
 supabase db push
 ```
 
-`migrations/` 의 SQL(`pr_events` · 라벨 컬럼 · `notify_events` · `thread_participants`)이 순서대로 실행됩니다.
+`migrations/` 의 SQL(`pr_events` · 라벨 컬럼 · `notify_events` · `thread_participants` · 체크 목록과 채널)이 순서대로 실행됩니다.
 
 ## 4. Edge Function 배포
 
@@ -69,24 +71,18 @@ supabase db push
 export GH_SECRET=$(openssl rand -hex 32)
 supabase secrets set GITHUB_WEBHOOK_SECRET="$GH_SECRET"
 supabase functions deploy gh-webhook --no-verify-jwt
+supabase functions deploy meow-subscriptions --no-verify-jwt
 ```
 
 배포되면 Function URL 이 나옵니다: `https://<ref>.supabase.co/functions/v1/gh-webhook`
 
-## 5. 6개 저장소에 웹훅 등록 (셀프 서비스)
+## 5. 웹훅 등록 (자동)
 
-각 저장소마다 **Settings → Webhooks → Add webhook**:
+앱 사이드바에서 레포를 체크하면 웹훅이 자동으로 등록됩니다. 이미 있으면 모자란 이벤트만 더합니다.
+admin 권한이 없는 레포는 등록하지 못하고, GitHub 화면 위에 안내가 뜹니다.
 
-| 필드 | 값 |
-| --- | --- |
-| Payload URL | `https://<ref>.supabase.co/functions/v1/gh-webhook` |
-| Content type | `application/json` |
-| Secret | `$GH_SECRET` (위에서 생성한 값) |
-| SSL verification | Enable |
-| Which events | Let me select individual events → **Pull requests**, **Pull request reviews**, **Issue comments**, **Issues** 체크 |
-| Active | ✅ |
-
-저장 직후 GitHub 이 "ping" 을 쏘고, Function 이 `pong` 을 리턴하면 등록 성공.
+조직 웹훅을 따로 등록했다면 중복 알림을 막기 위해 그 owner 의 레포별 등록을 끕니다:
+`supabase secrets set ORG_WEBHOOK_OWNERS=Team-AIVN`
 
 ## 6. 데스크톱 앱 설정
 
@@ -106,14 +102,14 @@ export MEOW_SUPABASE_URL=https://<ref>.supabase.co
 export MEOW_SUPABASE_ANON_KEY=<anon key>
 ```
 
-앱을 재실행하면 자동으로 Realtime 채널 구독을 시작합니다. Realtime 이 없으면 기존 60초 폴링만 동작하고, 있으면 폴링 + Realtime 이 함께 돌면서 알림이 중복되지 않도록 URL 셋으로 dedup 합니다.
+앱을 재실행하면 체크 목록을 등록하고 내 채널을 구독합니다. 설정이 없으면 실시간 알림 없이 전체 조회만 합니다.
 
 ## 4~6단계 자동화 스크립트
 
 1~3단계(프로젝트 생성, link, `db push`)를 마쳤다면 `supabase/scripts/setup.sh` 로
-4~6단계(Edge Function 배포, 6개 저장소 웹훅 등록, 앱 설정 파일 작성)를 한 번에 진행할 수 있습니다.
-단계별로 무엇을 할지 출력한 뒤 y/N 확인을 받습니다. 이미 같은 URL 의 웹훅이 등록된 저장소는 새로 만들지 않고,
-구독 이벤트가 `pull_request, pull_request_review, issue_comment, issues` 와 다르면 PATCH 로 events 만 갱신합니다.
+4~6단계(Edge Function 배포, 앱 설정 파일 작성)를 한 번에 진행할 수 있습니다.
+웹훅은 앱이 등록하므로 기본으로 건너뛰고, `--repos` 를 주면 스크립트로도 등록합니다. 단계별로 무엇을 할지 출력한 뒤 y/N 확인을 받습니다. 이미 같은 URL 의 웹훅이 등록된 저장소는 새로 만들지 않고,
+구독 이벤트가 `pull_request, pull_request_review, pull_request_review_comment, issue_comment, issues` 와 다르면 PATCH 로 events 만 갱신합니다.
 
 ```bash
 supabase/scripts/setup.sh \
@@ -130,7 +126,7 @@ supabase/scripts/setup.sh \
 | `--anon-key` | Supabase anon key |
 | `--webhook-secret` | GitHub 웹훅 시크릿 (생략 시 `--generate-secret` 로 자동 생성) |
 | `--owner` | 웹훅을 등록할 GitHub owner (기본: `Team-AIVN`) |
-| `--repos` | 콤마로 구분한 대상 저장소 목록 (기본: 위 6개) |
+| `--repos` | 스크립트로 웹훅을 등록할 저장소 목록 (콤마 구분, 없으면 건너뜀) |
 | `--skip-deploy` / `--skip-webhooks` / `--skip-config` | 해당 단계 건너뛰기 |
 | `--update-events-only` | 새 웹훅은 만들지 않고 기존 웹훅의 events 만 갱신 (시크릿 불필요) |
 
@@ -140,6 +136,7 @@ supabase/scripts/setup.sh \
 supabase/scripts/setup.sh \
   --project-ref <프로젝트 ref> \
   --skip-deploy --skip-config \
+  --repos "repo1,repo2" \
   --update-events-only
 ```
 
@@ -148,12 +145,12 @@ supabase/scripts/setup.sh \
 
 ## 7. 동작 확인
 
-1. 다른 계정으로 위 6개 저장소 중 하나에 PR 생성 → hyunjine 에게 리뷰 요청
+1. 다른 계정으로 체크한 저장소에 PR 생성 → hyunjine 에게 리뷰 요청
 2. Supabase Dashboard → Table Editor → `pr_events` 에 새 행 뜨는지 확인
 3. macOS 알림 배너 팝업 (5초 안팎)
 4. 다른 계정으로 내 이슈 · PR 에 댓글 · 내 PR 에 Comment 리뷰 · 내가 댓글 단 스레드에 댓글 · `@hyunjine` 멘션 · 이슈 할당 · 내 PR 승인을 해 보고
    `notify_events` 에 행이 생기고 알림이 뜨는지 확인.
-   다음 60초 조회에서 같은 항목 알림이 한 번 더 뜨지 않아야 한다.
+   이어지는 전체 조회에서 같은 항목 알림이 한 번 더 뜨지 않아야 한다.
 
 ## 로그 확인
 
@@ -161,16 +158,8 @@ supabase/scripts/setup.sh \
 supabase functions logs gh-webhook --tail
 ```
 
-## 조직 전체(Team-AIVN) 로 확장
-
-위 6개 이외 저장소도 커버하려면 org 오너 (ChangyunLeee / jakob22r / JinkiJung / oliverhaagh / seunghyeoks) 중 한 명에게 org 웹훅 추가 요청:
-
-- Team-AIVN 조직 Settings → Webhooks → Add webhook
-- Payload URL / Secret / Content type 는 위와 동일
-- Events: `Pull requests`, `Pull request reviews`, `Issue comments`, `Issues`
-
 ## 롤백
 
-- Edge Function 삭제: `supabase functions delete gh-webhook`
+- Edge Function 삭제: `supabase functions delete gh-webhook`, `supabase functions delete meow-subscriptions`
 - 웹훅 삭제: 각 저장소 Settings → Webhooks → Delete
-- 테이블 삭제: `drop table public.pr_events cascade;`, `drop table public.notify_events cascade;`, `drop table public.thread_participants;`
+- 테이블 삭제: `drop table public.pr_events cascade;`, `drop table public.notify_events cascade;`, `drop table public.thread_participants, public.line_thread_participants, public.repo_subscriptions, public.notify_channels;`

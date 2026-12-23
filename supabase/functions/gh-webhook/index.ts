@@ -6,22 +6,19 @@
 //   issue_comment · issues · pull_request_review · pull_request(opened / edited) 이벤트를 처리한다.
 // - #84 내 PR 댓글 · Comment 리뷰 · 참여한 스레드 댓글도 notify_events 에 INSERT.
 //   참여 여부는 thread_participants 에 웹훅으로 본 댓글 · 리뷰 작성자를 기록해 판단한다 (배포 이전 참여는 앱 조회가 담당).
-// - INSERT 는 supabase_realtime publication 을 통해 데스크톱 앱으로 push.
+// - #189 pull_request_review_comment(코드 줄 댓글 · 답글)도 처리한다.
+// - #189 받는 사람이 체크한 레포(repo_subscriptions)의 알림만 저장하고, 나머지는 저장 없이 버린다.
+// - 저장한 행은 받는 사람의 Broadcast 채널(notify_channels.topic)로 앱에 push.
 //
 // Deploy: supabase functions deploy gh-webhook --no-verify-jwt
 // Secrets: supabase secrets set GITHUB_WEBHOOK_SECRET=... (프로젝트 SERVICE_ROLE_KEY / URL 은 자동 주입)
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { HANDLED_EVENTS, lineThreadOf, type NotifyRow, notifyRows, participantOf } from "./notify.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const GITHUB_WEBHOOK_SECRET = Deno.env.get("GITHUB_WEBHOOK_SECRET")!;
-
-/** 처리하는 GitHub 이벤트. 나머지는 200 ignored. */
-const HANDLED_EVENTS = new Set(["pull_request", "pull_request_review", "issue_comment", "issues"]);
-
-/** 알림 미리보기로 저장하는 본문 길이. */
-const EXCERPT_LENGTH = 120;
 
 async function hmacHex(secret: string, body: string): Promise<string> {
   const enc = new TextEncoder();
@@ -57,218 +54,6 @@ function db() {
   });
 }
 
-type NotifyKind =
-  | "mentioned"
-  | "new_comment"
-  | "assigned"
-  | "pr_review"
-  | "pr_comment"
-  | "pr_review_comment"
-  | "thread_comment";
-
-interface NotifyRow {
-  delivery_id: string;
-  kind: NotifyKind;
-  target_login: string;
-  repo_full_name: string;
-  number: number;
-  title: string;
-  url: string;
-  actor: string | null;
-  excerpt: string | null;
-  review_state: string | null;
-}
-
-/** 이슈 · PR 하나에 대한 알림 행의 공통 부분. */
-interface Thread {
-  repo: string;
-  number: number;
-  title: string;
-  url: string;
-}
-
-/** 공백을 한 칸으로 줄인 본문 앞 [EXCERPT_LENGTH] 자. 본문이 없으면 null. */
-function excerptOf(body: string | null | undefined): string | null {
-  const text = (body ?? "").replace(/\s+/g, " ").trim();
-  if (!text) return null;
-  return Array.from(text).slice(0, EXCERPT_LENGTH).join("");
-}
-
-// `@login` — 앞이 단어 문자 · 경로가 아니고(이메일 · URL 제외), 뒤에 `/team` 이 붙지 않은 것(팀 멘션 제외).
-const MENTION_RE = /(^|[^A-Za-z0-9_`/@.-])@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))(?![A-Za-z0-9-]|\/[A-Za-z0-9])/g;
-
-/** 본문에서 멘션된 login (소문자, 중복 제거). 코드 블록 · 인라인 코드 · 인용(`>`) 줄은 제외한다. */
-function mentionsIn(body: string | null | undefined): Set<string> {
-  const text = (body ?? "")
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`[^`\n]*`/g, " ")
-    .replace(/^\s*>.*$/gm, " ");
-  const logins = new Set<string>();
-  for (const match of text.matchAll(MENTION_RE)) logins.add(match[2].toLowerCase());
-  return logins;
-}
-
-/** edited 이벤트는 수정 전 본문에 없던 멘션만 새로 알린다. 본문이 바뀌지 않았으면 빈 집합. */
-function newMentions(payload: any, body: string | null | undefined): Set<string> {
-  if (payload.action !== "edited") return mentionsIn(body);
-  const before = payload.changes?.body?.from;
-  if (typeof before !== "string") return new Set();
-  const previous = mentionsIn(before);
-  return new Set([...mentionsIn(body)].filter((login) => !previous.has(login)));
-}
-
-/** 대소문자를 무시한 login 비교. 한쪽이라도 없으면 false. */
-function sameLogin(a: string | null | undefined, b: string | null | undefined): boolean {
-  return !!a && !!b && a.toLowerCase() === b.toLowerCase();
-}
-
-/**
- * #104 Claude GitHub App(`claude[bot]`) 계정인지. login 이 `claude` · `claude[bot]` 이거나,
- * type 이 Bot 이고 login 이 `claude` 로 시작하면 봇. 앱의 `isClaudeBot` 과 같은 기준.
- */
-function isClaudeBot(user: { login?: string | null; type?: string | null } | null | undefined): boolean {
-  const login = (user?.login ?? "").trim().toLowerCase();
-  if (!login) return false;
-  if (login === "claude" || login === "claude[bot]") return true;
-  return user?.type === "Bot" && login.startsWith("claude");
-}
-
-/** #104 claude[bot] 이 남긴 댓글 · 리뷰 이벤트인지 (보낸 사람 · 댓글 작성자 · 리뷰 작성자 중 하나라도). */
-function isClaudeBotEvent(event: string, payload: any): boolean {
-  if (event !== "issue_comment" && event !== "pull_request_review") return false;
-  return isClaudeBot(payload.sender) || isClaudeBot(payload.comment?.user) || isClaudeBot(payload.review?.user);
-}
-
-/**
- * 이벤트 하나에서 사람 · 종류별 알림 행을 만든다. 처리 대상이 아니면 빈 배열.
- * #104 claude[bot] 의 댓글 · 리뷰는 (그 안의 멘션까지) 알리지 않는다.
- * [participants] 는 issue_comment 스레드에 앞서 댓글 · 리뷰를 남긴 login (thread_participants, 소문자).
- * #84 같은 댓글로 멘션된 사람에게는 새 댓글 계열 알림 없이 멘션 한 번만 보낸다.
- */
-function notifyRows(event: string, payload: any, delivery: string, participants: string[] = []): NotifyRow[] {
-  const rows: NotifyRow[] = [];
-  if (isClaudeBotEvent(event, payload)) return rows;
-  const repo = payload.repository?.full_name as string;
-  const add = (
-    kind: NotifyKind,
-    target: string | null | undefined,
-    thread: Thread,
-    actor: string | null | undefined,
-    body: string | null | undefined,
-    reviewState: string | null = null,
-  ) => {
-    if (!target) return;
-    rows.push({
-      delivery_id: delivery,
-      kind,
-      target_login: target.toLowerCase(),
-      repo_full_name: thread.repo,
-      number: thread.number,
-      title: thread.title,
-      url: thread.url,
-      actor: actor ?? null,
-      excerpt: excerptOf(body),
-      review_state: reviewState,
-    });
-  };
-  /** 작성자 본인을 제외한 멘션마다 'mentioned'. */
-  const addMentions = (
-    mentions: Set<string>,
-    thread: Thread,
-    actor: string | null | undefined,
-    body: string | null | undefined,
-  ) => {
-    for (const login of mentions) {
-      if (login === actor?.toLowerCase()) continue;
-      add("mentioned", login, thread, actor, body);
-    }
-  };
-
-  switch (event) {
-    case "issue_comment": {
-      if (payload.action !== "created") break;
-      const issue = payload.issue;
-      const comment = payload.comment;
-      const thread: Thread = { repo, number: issue.number, title: issue.title, url: issue.html_url };
-      const commenter = comment.user?.login as string | undefined;
-      const issueAuthor = issue.user?.login as string | undefined;
-      const mentions = mentionsIn(comment.body);
-      // 앱의 '새 댓글' 섹션과 같은 기준. url 은 댓글 url.
-      const commentThread: Thread = { ...thread, url: comment.html_url };
-      // 이슈 · PR 작성자: 이슈면 new_comment, PR 이면 pr_comment.
-      if (issueAuthor && !sameLogin(issueAuthor, commenter) && !mentions.has(issueAuthor.toLowerCase())) {
-        add(issue.pull_request ? "pr_comment" : "new_comment", issueAuthor, commentThread, commenter, comment.body);
-      }
-      // 참여한 스레드: 앞서 댓글 · 리뷰를 남긴 사람 (작성자 본인 · 스레드 작성자 · 멘션된 사람 제외).
-      for (const login of new Set(participants.map((p) => p.toLowerCase()))) {
-        if (sameLogin(login, commenter) || sameLogin(login, issueAuthor) || mentions.has(login)) continue;
-        add("thread_comment", login, commentThread, commenter, comment.body);
-      }
-      addMentions(mentions, thread, commenter, comment.body);
-      break;
-    }
-    case "issues": {
-      const issue = payload.issue;
-      const thread: Thread = { repo, number: issue.number, title: issue.title, url: issue.html_url };
-      if (payload.action === "assigned") {
-        add("assigned", payload.assignee?.login, thread, payload.sender?.login, issue.body);
-      } else if (payload.action === "opened" || payload.action === "edited") {
-        const actor = payload.action === "opened" ? issue.user?.login : payload.sender?.login;
-        addMentions(newMentions(payload, issue.body), thread, actor, issue.body);
-      }
-      break;
-    }
-    case "pull_request": {
-      if (payload.action !== "opened" && payload.action !== "edited") break;
-      const pr = payload.pull_request;
-      const thread: Thread = { repo, number: pr.number, title: pr.title, url: pr.html_url };
-      const actor = payload.action === "opened" ? pr.user?.login : payload.sender?.login;
-      addMentions(newMentions(payload, pr.body), thread, actor, pr.body);
-      break;
-    }
-    case "pull_request_review": {
-      if (payload.action !== "submitted") break;
-      const state = (payload.review?.state ?? "").toLowerCase();
-      const pr = payload.pull_request;
-      const reviewer = payload.review.user?.login as string | undefined;
-      const prAuthor = pr.user?.login as string | undefined;
-      if (sameLogin(prAuthor, reviewer)) break;
-      const thread: Thread = { repo, number: pr.number, title: pr.title, url: pr.html_url };
-      const body = payload.review.body as string | null | undefined;
-      if (state === "approved" || state === "changes_requested") {
-        add("pr_review", prAuthor, thread, reviewer, body, state);
-      } else if (state === "commented" && (body ?? "").trim()) {
-        // #84 'Comment' 리뷰. 본문 없는 리뷰(코드 줄 댓글 · 답글만)는 범위 밖이라 제외. url 은 리뷰 url.
-        const mentions = mentionsIn(body);
-        if (prAuthor && !mentions.has(prAuthor.toLowerCase())) {
-          add("pr_review_comment", prAuthor, { ...thread, url: payload.review.html_url }, reviewer, body);
-        }
-        addMentions(mentions, thread, reviewer, body);
-      }
-      break;
-    }
-  }
-  return rows;
-}
-
-/** #84 이 이벤트로 스레드에 참여한 사람 (새 댓글 · 리뷰 제출). 봇과 처리 대상이 아니면 null. */
-function participantOf(event: string, payload: any): { number: number; login: string; at: string } | null {
-  let user: any = null;
-  let number: number | undefined;
-  let at: string | undefined;
-  if (event === "issue_comment" && payload.action === "created") {
-    user = payload.comment?.user;
-    number = payload.issue?.number;
-    at = payload.comment?.created_at;
-  } else if (event === "pull_request_review" && payload.action === "submitted") {
-    user = payload.review?.user;
-    number = payload.pull_request?.number;
-    at = payload.review?.submitted_at;
-  }
-  if (!user?.login || user.type === "Bot" || typeof number !== "number") return null;
-  return { number, login: user.login.toLowerCase(), at: at ?? new Date().toISOString() };
-}
-
 /** #84 스레드에 앞서 참여한 login 목록. 실패하면 빈 목록 (참여 알림만 빠지고 나머지는 그대로). */
 async function threadParticipants(repo: string, number: number): Promise<string[]> {
   const { data, error } = await db()
@@ -297,20 +82,88 @@ async function recordParticipant(repo: string, participant: { number: number; lo
   if (error) console.error(`thread_participants upsert failed: ${error.message}`);
 }
 
+/** #189 코드 줄 대화에 앞서 참여한 login 목록. 실패하면 빈 목록. */
+async function lineThreadParticipants(repo: string, root: number): Promise<string[]> {
+  const { data, error } = await db()
+    .from("line_thread_participants")
+    .select("login")
+    .eq("repo_full_name", repo)
+    .eq("root_comment_id", root);
+  if (error) {
+    console.error(`line_thread_participants select failed: ${error.message}`);
+    return [];
+  }
+  return (data ?? []).map((row: any) => row.login as string);
+}
+
+/** #189 코드 줄 대화 참여 기록. 실패는 기록만 한다. */
+async function recordLineThread(repo: string, root: number, login: string) {
+  const { error } = await db().from("line_thread_participants").upsert(
+    { repo_full_name: repo, root_comment_id: root, login },
+    { onConflict: "repo_full_name,root_comment_id,login" },
+  );
+  if (error) console.error(`line_thread_participants upsert failed: ${error.message}`);
+}
+
+/** #189 이 레포를 체크한 login (소문자). 조회 실패는 던져서 500 으로 드러나게 한다. */
+async function subscribersOf(repo: string): Promise<Set<string>> {
+  const { data, error } = await db()
+    .from("repo_subscriptions")
+    .select("login")
+    .eq("repo_full_name", repo.toLowerCase());
+  if (error) throw new Error(`repo_subscriptions select failed: ${error.message}`);
+  return new Set((data ?? []).map((row: any) => row.login as string));
+}
+
+/** #189 저장한 행을 받는 사람의 채널로 보낸다. 실패해도 저장은 끝났으니 기록만 한다 (앱은 다음 전체 조회에서 보여준다). */
+async function broadcast(event: "review_request" | "notify", rows: { login: string; payload: any }[]) {
+  if (rows.length === 0) return;
+  const { data, error } = await db()
+    .from("notify_channels")
+    .select("login, topic")
+    .in("login", [...new Set(rows.map((row) => row.login))]);
+  if (error) return console.error(`notify_channels select failed: ${error.message}`);
+  const topics = new Map((data ?? []).map((row: any) => [row.login as string, row.topic as string]));
+  const messages = rows
+    .filter((row) => topics.has(row.login))
+    .map((row) => ({ topic: topics.get(row.login), event, payload: row.payload }));
+  if (messages.length === 0) return;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ messages }),
+    });
+    if (!res.ok) console.error(`broadcast failed: HTTP ${res.status} ${await res.text()}`);
+  } catch (e) {
+    console.error(`broadcast failed: ${e}`);
+  }
+}
+
 /** 기존 리뷰 요청 처리 — pr_events 에 INSERT. */
-async function insertReviewRequest(event: string, payload: any, delivery: string): Promise<Response> {
+async function insertReviewRequest(
+  event: string,
+  payload: any,
+  delivery: string,
+  subscribers: Set<string>,
+): Promise<Response> {
   const reviewer =
     payload.requested_reviewer?.login ??
     payload.requested_team?.name ??
     null;
   if (!reviewer) return new Response("no reviewer", { status: 200 });
+  if (!subscribers.has(reviewer.toLowerCase())) return new Response("ignored", { status: 200 });
 
   const pr = payload.pull_request;
   const labels = Array.isArray(pr.labels)
     ? pr.labels.map((label: any) => ({ name: label.name, color: label.color }))
     : [];
 
-  const { error } = await db().from("pr_events").insert({
+  const row = {
     delivery_id: delivery,
     event_type: event,
     action: payload.action,
@@ -322,13 +175,15 @@ async function insertReviewRequest(event: string, payload: any, delivery: string
     author: pr.user?.login ?? null,
     is_draft: !!pr.draft,
     labels,
-  });
+  };
+  const { data, error } = await db().from("pr_events").insert(row).select().single();
 
   if (error) {
     // 중복 delivery 는 무시 (retry 방어)
     if (error.code === "23505") return new Response("duplicate", { status: 200 });
     return new Response(`db error: ${error.message}`, { status: 500 });
   }
+  await broadcast("review_request", [{ login: reviewer.toLowerCase(), payload: data }]);
 
   return new Response("ok", { status: 200 });
 }
@@ -355,26 +210,38 @@ Deno.serve(async (req) => {
     return new Response("invalid json", { status: 400 });
   }
 
+  const repo = payload.repository?.full_name as string;
+  if (!repo) return new Response("ignored", { status: 200 });
+  // #189 체크한 사람이 없는 레포는 참여 기록도 남기지 않고 버린다.
+  const subscribers = await subscribersOf(repo);
+  if (subscribers.size === 0) return new Response("ignored", { status: 200 });
+
   if (event === "pull_request" && payload.action === "review_requested") {
-    return await insertReviewRequest(event, payload, delivery);
+    return await insertReviewRequest(event, payload, delivery, subscribers);
   }
 
-  const repo = payload.repository?.full_name as string;
   const participant = participantOf(event, payload);
+  const lineThread = lineThreadOf(event, payload);
   // 참여자 목록은 이번 작성자를 기록하기 전에 읽는다 (작성자 본인은 어차피 알림 대상에서 빠진다).
   const participants = event === "issue_comment" && payload.action === "created"
     ? await threadParticipants(repo, payload.issue.number)
+    : lineThread
+    ? await lineThreadParticipants(repo, lineThread.root)
     : [];
-  const rows = notifyRows(event, payload, delivery, participants);
+  const rows: NotifyRow[] = notifyRows(event, payload, delivery, participants)
+    .filter((row) => subscribers.has(row.target_login));
   if (participant) await recordParticipant(repo, participant);
+  if (lineThread?.login) await recordLineThread(repo, lineThread.root, lineThread.login);
   if (rows.length === 0) return new Response("ignored", { status: 200 });
 
   // 한 문장으로 INSERT 하므로 retry 로 같은 delivery 가 다시 오면 전체가 unique 위반 → 무시.
-  const { error } = await db().from("notify_events").insert(rows);
+  const { data, error } = await db().from("notify_events").insert(rows).select();
   if (error) {
     if (error.code === "23505") return new Response("duplicate", { status: 200 });
     return new Response(`db error: ${error.message}`, { status: 500 });
   }
+
+  await broadcast("notify", (data ?? []).map((row: any) => ({ login: row.target_login, payload: row })));
 
   return new Response(`ok (${rows.length})`, { status: 200 });
 });

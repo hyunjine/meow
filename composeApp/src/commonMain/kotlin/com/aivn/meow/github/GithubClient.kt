@@ -69,6 +69,9 @@ class GithubClient(
         return body.data ?: error("GitHub GraphQL returned no data")
     }
 
+    /** #189 체크 목록 등록(meow-subscriptions) 요청에 실을 최신 토큰. */
+    fun currentToken(): String = tokenProvider()
+
     fun close() = http.close()
 
     private suspend fun httpFailure(response: HttpResponse): GithubApiException {

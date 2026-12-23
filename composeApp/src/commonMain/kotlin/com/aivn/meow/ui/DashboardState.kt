@@ -10,6 +10,7 @@ import com.aivn.meow.data.DashboardSnapshot
 import com.aivn.meow.data.PrRepository
 import com.aivn.meow.data.RepoUniverse
 import com.aivn.meow.data.keepPreviousOnError
+import com.aivn.meow.data.onlyCheckedRepos
 import com.aivn.meow.data.workingRepos
 import com.aivn.meow.github.GithubApiException
 import com.aivn.meow.ui.card.CardDiscussionStore
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -69,7 +70,8 @@ class DashboardViewModel(
     private val repository: PrRepository,
     private val org: String,
     private val scope: CoroutineScope,
-    private val autoRefreshIntervalMs: Long = 60_000L,
+    /** #189 Realtime 알림을 모아 한 번에 알리고 목록을 다시 불러오기까지의 시간. */
+    private val realtimeBatchMs: Long = 2_000L,
 ) {
     private val _state = MutableStateFlow<DashboardUiState>(DashboardUiState.Loading)
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
@@ -94,7 +96,10 @@ class DashboardViewModel(
     /** #131 펼친 카드의 댓글 · 리뷰 캐시 (항목 url 별) 와 카드별 선택 탭. */
     val discussions = CardDiscussionStore(scope) { target -> repository.loadDiscussion(target) }
 
-    private var pollJob: Job? = null
+    private var startJob: Job? = null
+    private var quietJob: Job? = null
+    private var realtimeJob: Job? = null
+    private val pendingRealtime = mutableListOf<MeowNotice>()
     private var manualJob: Job? = null
     private var repoUniverseJob: Job? = null
 
@@ -107,15 +112,9 @@ class DashboardViewModel(
     }
 
     fun start() {
-        if (pollJob?.isActive == true) return
+        if (startJob != null) return
         loadRepoUniverse()
-        pollJob = scope.launch {
-            fetchOnce(auto = false)
-            while (isActive) {
-                delay(autoRefreshIntervalMs)
-                fetchOnce(auto = true)
-            }
-        }
+        startJob = scope.launch { fetchOnce(auto = false) }
     }
 
     fun refresh() {
@@ -126,11 +125,21 @@ class DashboardViewModel(
 
     /** 드로워로 화면에 들어올 때: 이미 불러오는 중이면 건너뛰고, 아니면 동기화 버튼과 같이 새로 불러온다. */
     fun syncIfIdle() {
-        val s = _state.value
-        if (s is DashboardUiState.Loading || (s is DashboardUiState.Loaded && s.refreshing)) return
-        if (manualJob?.isActive == true) return
+        if (isFetching()) return
         refresh()
     }
+
+    /**
+     * #189 앱이 포그라운드로 올라오거나 실시간 연결이 다시 붙었을 때: 그사이 놓친 알림까지 한 번 조회한다.
+     * 이미 불러오는 중이면 건너뛰고, 실패해도 배너를 띄우지 않는다.
+     */
+    fun syncQuietly() {
+        if (isFetching()) return
+        quietJob = scope.launch { fetchOnce(auto = true) }
+    }
+
+    private fun isFetching(): Boolean =
+        listOf(startJob, manualJob, quietJob).any { it?.isActive == true }
 
     /** 관리 모달의 ☆/★. 해제하면 사이드바 체크도 함께 지운다. 바로 저장한다. */
     fun toggleFavorite(repo: String) {
@@ -170,8 +179,11 @@ class DashboardViewModel(
     /**
      * Realtime push 로 도착한 알림 하나를 조회 기준값(seen set)에 반영 + 알림 emit.
      * 같은 url · 종류를 조회가 이미 알렸으면 생략하고, 먼저 알렸으면 다음 조회 diff 에서 생략된다.
+     * #189 체크하지 않은 레포는 무시한다. 리뷰 하나에 코드 줄 댓글이 여러 개일 수 있어 잠깐 모아 한 번에 알리고,
+     * 목록에도 보이도록 한 번 다시 불러온다.
      */
     fun onRealtimeNotice(notice: MeowNotice) {
+        if (listOf(notice).onlyChecked().isEmpty()) return
         if (notice is MeowNotice.ReviewRequested) {
             val pr = notice.pr
             if (seenInitialised && pr.url in seenIds) return
@@ -179,8 +191,24 @@ class DashboardViewModel(
         } else if (!sectionTracker.acceptRealtime(notice)) {
             return
         }
-        scope.launch { _notices.emit(listOf(notice)) }
+        pendingRealtime += notice
+        if (realtimeJob?.isActive == true) return
+        realtimeJob = scope.launch {
+            // 조회를 기다리는 동안 새로 온 알림도 이어서 처리한다.
+            while (pendingRealtime.isNotEmpty()) {
+                delay(realtimeBatchMs)
+                val batch = pendingRealtime.toList()
+                pendingRealtime.clear()
+                _notices.emit(batch)
+                // 진행 중이던 조회는 이 이벤트보다 먼저 시작했을 수 있어, 끝나기를 기다렸다 새로 불러온다.
+                listOfNotNull(startJob, manualJob, quietJob).joinAll()
+                syncQuietly()
+            }
+        }
     }
+
+    private fun List<MeowNotice>.onlyChecked(): List<MeowNotice> =
+        onlyCheckedRepos(_repoPrefs.value.checkedFavorites) { it.repoFullName }
 
     private suspend fun fetchOnce(auto: Boolean) {
         val prior = _state.value
@@ -214,7 +242,8 @@ class DashboardViewModel(
     }
 
     private suspend fun emitDiff(snapshot: DashboardSnapshot) {
-        val notices = reviewRequestNotices(snapshot) + sectionTracker.diff(snapshot.sections)
+        // 기준값은 전체 레포로 갱신하고 알림만 체크한 레포로 거른다 (나중에 체크해도 지난 항목이 몰려 울리지 않게).
+        val notices = (reviewRequestNotices(snapshot) + sectionTracker.diff(snapshot.sections)).onlyChecked()
         if (notices.isNotEmpty()) _notices.emit(notices)
     }
 

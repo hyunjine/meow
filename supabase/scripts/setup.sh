@@ -27,19 +27,11 @@
 set -euo pipefail
 
 DEFAULT_OWNER="Team-AIVN"
-DEFAULT_REPOS=(
-  ChatSea-Android
-  ChatSea-Apple
-  ChatSeaAPI-Android
-  mms-agent-kmp
-  mms-agent-kmp-integration-tester
-  mms-kmp-ios
-)
-
 # 웹훅이 구독할 GitHub 이벤트. gh-webhook Edge Function 이 처리하는 이벤트와 맞춘다.
 WEBHOOK_EVENTS=(
   pull_request
   pull_request_review
+  pull_request_review_comment
   issue_comment
   issues
 )
@@ -54,7 +46,7 @@ usage() {
   --webhook-secret <secret> GitHub 웹훅 시크릿 (GITHUB_WEBHOOK_SECRET 환경변수로도 지정 가능)
   --generate-secret         webhook-secret 미지정 시 openssl 로 새로 생성해서 사용
   --owner <owner>           웹훅을 등록할 GitHub owner (기본: Team-AIVN)
-  --repos "a,b,c"           웹훅을 등록할 저장소 목록 (기본: README 6개 저장소)
+  --repos "a,b,c"           웹훅을 등록할 저장소 목록 (없으면 5단계 건너뜀, 앱이 체크할 때 등록)
   --skip-deploy             4단계(Edge Function 배포) 건너뛰기
   --skip-webhooks           5단계(저장소 웹훅 등록) 건너뛰기
   --skip-config             6단계(데스크톱 앱 설정 파일) 건너뛰기
@@ -101,7 +93,9 @@ done
 if [[ -n "$REPOS_CSV" ]]; then
   IFS=',' read -r -a REPOS <<< "$REPOS_CSV"
 else
-  REPOS=("${DEFAULT_REPOS[@]}")
+  # 웹훅은 앱이 레포를 체크할 때 등록한다 (meow-subscriptions). --repos 를 준 경우만 여기서 등록한다.
+  REPOS=()
+  SKIP_WEBHOOKS=1
 fi
 
 need_cmd() {
@@ -155,9 +149,11 @@ step_deploy() {
   echo "다음을 실행합니다:"
   echo "  supabase secrets set GITHUB_WEBHOOK_SECRET=<hidden>"
   echo "  supabase functions deploy gh-webhook --no-verify-jwt"
+  echo "  supabase functions deploy meow-subscriptions --no-verify-jwt"
   if confirm "진행할까요?"; then
     supabase secrets set GITHUB_WEBHOOK_SECRET="$WEBHOOK_SECRET"
     supabase functions deploy gh-webhook --no-verify-jwt
+    supabase functions deploy meow-subscriptions --no-verify-jwt
     echo "배포 완료. Function URL: $FUNCTION_URL"
   else
     echo "건너뜀"

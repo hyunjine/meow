@@ -16,8 +16,10 @@ data class PickedComment(
 /**
  * #84 스레드 하나에서 [me] 에게 알릴 새 댓글을 고른다. 공통으로 작성자 = 나 인 것과 [since] 이전 것은 제외한다.
  * - 내 이슈 · PR: 다른 사람의 댓글(MyIssue / MyPr) + 내 PR 의 Comment 리뷰 중 본문이 있는 것(PrReview).
- *   본문 없는 Comment 리뷰는 코드 줄 댓글 · 답글만 남긴 경우라 이번 범위에서 뺀다.
+ *   본문 없는 Comment 리뷰는 코드 줄 댓글 · 답글만 남긴 경우라, 리뷰 대신 그 댓글을 알린다.
+ *   #189 내 PR 의 코드 줄 댓글은 모두(LineComment).
  * - 참여한 스레드: 내 마지막 댓글 · 리뷰 이후 다른 사람의 댓글. 최근 목록에 내 참여가 없으면 그보다 앞서 참여한 것으로 본다.
+ * - #189 남의 PR 의 코드 줄 대화: 내가 댓글을 단 대화에서 내 마지막 댓글 이후의 답글만(LineReply).
  * 같은 url 은 한 번만 담는다.
  */
 fun CommentThreadNode.newCommentsFor(me: String, since: Instant): List<PickedComment> {
@@ -52,10 +54,22 @@ fun CommentThreadNode.newCommentsFor(me: String, since: Instant): List<PickedCom
             pick(CommentSource.Thread, node, at)
         }
     }
+    reviewThreads.nodes.forEach { thread ->
+        val nodes = thread.comments.nodes
+        val myLast = nodes.filterNot(byOthers).mapNotNull { it.createdInstant() }.maxOrNull()
+        if (!isMine && myLast == null) return@forEach
+        nodes.filter(notify).forEach { node ->
+            val at = node.createdInstant()?.takeIf { it >= since } ?: return@forEach
+            when {
+                isMine -> pick(CommentSource.LineComment, node, at)
+                myLast != null && at > myLast -> pick(CommentSource.LineReply, node, at)
+            }
+        }
+    }
     return picked.distinctBy { it.node.url }
 }
 
-/** 리뷰는 제출 시각, 댓글은 작성 시각. */
+/** 리뷰 · 코드 줄 댓글은 공개된 시각, 일반 댓글은 작성 시각. */
 private fun ThreadCommentNode.createdInstant(): Instant? =
     runCatching { Instant.parse(submittedAt ?: createdAt) }.getOrNull()
 

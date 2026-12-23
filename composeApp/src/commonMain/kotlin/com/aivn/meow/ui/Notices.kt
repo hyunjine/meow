@@ -26,6 +26,16 @@ sealed interface MeowNotice {
     data class MyPrReviewed(val item: SectionItem, val approved: Boolean) : MeowNotice
 }
 
+/** #189 사이드바 체크 필터 기준 레포 (`owner/name`). */
+internal val MeowNotice.repoFullName: String
+    get() = when (this) {
+        is MeowNotice.ReviewRequested -> pr.repoFullName
+        is MeowNotice.Mentioned -> item.repoFullName
+        is MeowNotice.NewComment -> item.repoFullName
+        is MeowNotice.Assigned -> item.repoFullName
+        is MeowNotice.MyPrReviewed -> item.repoFullName
+    }
+
 /**
  * 보조 섹션 결과를 직전 조회와 비교해 알림거리를 뽑는다. 섹션마다 첫 정상 결과는 기준값(알림 없음)이고,
  * 실패한 섹션(직전 목록 유지 포함)은 비교하지 않는다.
