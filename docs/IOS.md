@@ -71,7 +71,7 @@ SIMCTL_CHILD_MEOW_START_SCREEN=SCHEDULE xcrun simctl launch booted com.aivn.meow
 | --- | --- | --- |
 | GitHub | `meow-github` | Personal Access Token. 저장 전에 `viewer { login }` 으로 확인한다 |
 | Microsoft | `meow-ms-graph` (계정 = UPN) | refresh token (데스크톱 macOS 키체인과 같은 서비스 이름) |
-| 실시간 알림 | `meow-supabase` (계정 `url` · `anon`) | Supabase URL · anon key. 없으면 실시간 구독 없이 주기 새로고침만 한다 |
+| 실시간 알림 | `meow-supabase` (계정 `url` · `anon`) | Supabase URL · anon key. 없으면 실시간 구독 없이 전체 조회만 한다 |
 
 값을 저장 · 삭제하면 앱이 새 설정으로 다시 뜬다(GitHub 화면). 데스크톱은 지금처럼 `~/.config/meow/token` · gh 토큰 ·
 `supabase_url` · `supabase_anon` 파일을 쓰고 설정 화면이 없다.

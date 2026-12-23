@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * #24 · #84 새 댓글 섹션의 이슈 · PR 한 건 + 최근 댓글 · Comment 리뷰.
+ * [reviewThreads] 는 PR 의 코드 줄 대화 (이슈는 빈 목록).
  * [reviews] 는 내 PR 이면 Comment 리뷰, 참여한 PR 이면 내 마지막 참여 시각 계산용 전체 리뷰다 (이슈는 빈 목록).
  */
 @Serializable
@@ -24,18 +25,27 @@ data class CommentThreadNode(
     override val headRepositoryOwner: OwnerLogin? = null,
     val comments: ThreadCommentConnection = ThreadCommentConnection(),
     val reviews: ThreadCommentConnection = ThreadCommentConnection(),
+    val reviewThreads: LineThreadConnection = LineThreadConnection(),
 ) : SearchItemFields
 
 @Serializable
 data class ThreadCommentConnection(val nodes: List<ThreadCommentNode> = emptyList())
 
-/** 이슈 댓글 또는 PR 리뷰 한 건. [body] 는 멘션 판별 · 본문 표시(#119 마크다운 렌더링)에 함께 쓰는 원문 markdown. */
+/** #189 코드 줄 대화 목록. */
+@Serializable
+data class LineThreadConnection(val nodes: List<LineThreadNode> = emptyList())
+
+/** 코드 줄 대화 하나 (첫 댓글 + 답글). */
+@Serializable
+data class LineThreadNode(val comments: ThreadCommentConnection = ThreadCommentConnection())
+
+/** 이슈 댓글 · 코드 줄 댓글 또는 PR 리뷰 한 건. [body] 는 멘션 판별 · 본문 표시(#119 마크다운 렌더링)에 함께 쓰는 원문 markdown. */
 @Serializable
 data class ThreadCommentNode(
     val author: CommentAuthor? = null,
     val body: String = "",
     val createdAt: String,
-    /** 리뷰 전용 제출 시각. 댓글은 null. */
+    /** 리뷰 제출 시각 · 코드 줄 댓글 공개 시각 (작성 중인 리뷰는 나중에 공개된다). 일반 댓글은 null. */
     val submittedAt: String? = null,
     val url: String,
 )
@@ -61,12 +71,20 @@ data class CommentThreadsData(
 private const val THREAD_SEARCH_SIZE = 30
 private const val THREAD_COMMENTS_SIZE = 20
 
+private const val LINE_THREADS_SIZE = 50
+
 private const val COMMENTS_FIELD = """
     comments(last: $THREAD_COMMENTS_SIZE) { nodes { author { login __typename } body createdAt url } }
 """
 
 private const val REVIEWS_FIELD = """
     reviews(last: $THREAD_COMMENTS_SIZE, states: [COMMENTED]) { nodes { author { login __typename } body createdAt submittedAt url } }
+"""
+
+private const val LINE_THREADS_FIELD = """
+    reviewThreads(last: $LINE_THREADS_SIZE) {
+      nodes { comments(last: $THREAD_COMMENTS_SIZE) { nodes { author { login __typename } body createdAt submittedAt: publishedAt url } } }
+    }
 """
 
 /** 참여한 PR 은 리뷰만 남긴 경우도 참여로 보므로(GitHub `commenter:` 검색과 같은 기준) 리뷰 작성자 · 시각만 받는다. */
@@ -86,14 +104,14 @@ suspend fun GithubClient.searchCommentThreads(org: String, sinceDate: String): C
             issueCount
             nodes {
               ... on Issue { $SEARCH_ITEM_FIELDS $COMMENTS_FIELD }
-              ... on PullRequest { $PR_SEARCH_ITEM_FIELDS $COMMENTS_FIELD $REVIEWS_FIELD }
+              ... on PullRequest { $PR_SEARCH_ITEM_FIELDS $COMMENTS_FIELD $REVIEWS_FIELD $LINE_THREADS_FIELD }
             }
           }
           joined: search(query: ${'$'}joined, type: ISSUE, first: $THREAD_SEARCH_SIZE) {
             issueCount
             nodes {
               ... on Issue { $SEARCH_ITEM_FIELDS $COMMENTS_FIELD }
-              ... on PullRequest { $PR_SEARCH_ITEM_FIELDS $COMMENTS_FIELD $JOINED_REVIEWS_FIELD }
+              ... on PullRequest { $PR_SEARCH_ITEM_FIELDS $COMMENTS_FIELD $JOINED_REVIEWS_FIELD $LINE_THREADS_FIELD }
             }
           }
         }

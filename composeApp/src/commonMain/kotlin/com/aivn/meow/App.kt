@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aivn.meow.cafeteria.CafeteriaRepository
 import com.aivn.meow.cafeteria.KakaoChannelClient
 import com.aivn.meow.config.AccountSettings
@@ -44,6 +46,8 @@ import com.aivn.meow.model.PullRequest
 import com.aivn.meow.ms.GraphClient
 import com.aivn.meow.ms.MsAuth
 import com.aivn.meow.realtime.RealtimeService
+import com.aivn.meow.realtime.SubscriptionClient
+import com.aivn.meow.realtime.webhookWarning
 import com.aivn.meow.schedule.ScheduleRepository
 import com.aivn.meow.theme.MeowColors
 import com.aivn.meow.theme.MeowTheme
@@ -73,6 +77,10 @@ import com.aivn.meow.ui.weekly.WeeklyReportViewModel
 import com.aivn.meow.weekly.WeeklyDraftBuilder
 import com.aivn.meow.weekly.WeeklyReportRepository
 import io.ktor.client.engine.HttpClientEngineFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun App(
@@ -80,6 +88,8 @@ fun App(
     githubClientFactory: (String) -> GithubClient,
     onOpenUrl: (String) -> Unit,
     msEngine: HttpClientEngineFactory<*>,
+    // #189 체크 목록을 서버에 따로 저장할 기기 이름 (소문자).
+    subscriptionClient: String,
     onNotices: (List<MeowNotice>) -> Unit = {},
     // 출근 화면의 "Outlook 일정 ↗". 플랫폼 구현이 없으면 웹 캘린더를 연다.
     onOpenOutlookCalendar: suspend () -> OutlookOpenResult = {
@@ -132,7 +142,15 @@ fun App(
         config.supabase?.let { RealtimeService(it) }
     }
 
+    val subscriptions = remember(config.supabase, config.token) {
+        config.supabase?.let { SubscriptionClient(it, subscriptionClient, githubClientFactory(config.token)::currentToken, msEngine) }
+    }
+
     LaunchedEffect(viewModel) { if (githubConnected) viewModel.start() }
+    // #189 앱이 포그라운드로 올라올 때마다 한 번 조회한다. 시작 직후에는 첫 조회가 진행 중이라 건너뛴다.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val inForeground = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
+    LaunchedEffect(viewModel, inForeground) { if (githubConnected && inForeground) viewModel.syncQuietly() }
     LaunchedEffect(weeklyViewModel) { weeklyViewModel.start() }
     LaunchedEffect(cafeteriaViewModel) { cafeteriaViewModel.start() }
     LaunchedEffect(viewModel) {
@@ -176,14 +194,39 @@ fun App(
     // 화면별 rememberSaveable 상태(탭 · 정렬 · 스크롤 등)를 화면 전환 후에도 유지
     val screenStateHolder = rememberSaveableStateHolder()
 
-    // 대시보드를 새로 불러올 때마다(자동 새로고침 포함) 펼친 카드의 머지 상태도 다시 조회한다.
+    // 대시보드를 새로 불러올 때마다(포그라운드 · 실시간 알림 뒤 조회 포함) 펼친 카드의 머지 상태도 다시 조회한다.
     LaunchedEffect(snapshot?.fetchedAtIso) { mergeController.onDashboardRefreshed() }
 
-    LaunchedEffect(realtimeService, viewerLogin) {
-        if (!githubConnected) return@LaunchedEffect
+    // #189 사이드바 체크가 바뀔 때마다 서버에 알려, 그 레포의 알림만 받고 웹훅이 없으면 등록하게 한다.
+    var noticeTopic by remember(subscriptions) { mutableStateOf<String?>(null) }
+    var webhookWarning by remember(subscriptions) { mutableStateOf<String?>(null) }
+    val checkedRepos = repoPrefs.checkedFavorites.sorted()
+    LaunchedEffect(subscriptions, viewerLogin, checkedRepos) {
+        if (!githubConnected || viewerLogin == null) return@LaunchedEffect
+        val client = subscriptions ?: return@LaunchedEffect
+        delay(1.seconds) // 여러 개를 이어서 체크하면 마지막 상태만 보낸다.
+        var retryAfter = 30.seconds
+        while (true) {
+            try {
+                val result = client.sync(checkedRepos)
+                noticeTopic = result.topic
+                webhookWarning = result.repos.webhookWarning()
+                break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                webhookWarning = "알림 서버에 연결하지 못했어요. 잠시 뒤 다시 시도할게요"
+                delay(retryAfter)
+                retryAfter = (retryAfter * 2).coerceAtMost(10.minutes)
+            }
+        }
+    }
+
+    LaunchedEffect(realtimeService, noticeTopic, viewerLogin) {
         val service = realtimeService ?: return@LaunchedEffect
+        val topic = noticeTopic ?: return@LaunchedEffect
         val login = viewerLogin ?: return@LaunchedEffect
-        service.subscribeNotices(login).collect { notice ->
+        service.subscribeNotices(topic, login, onReconnected = viewModel::syncQuietly).collect { notice ->
             viewModel.onRealtimeNotice(notice)
         }
     }
@@ -216,6 +259,7 @@ fun App(
                             onToggleSidebarRepo = viewModel::toggleSidebarRepo,
                             onMoveFavorite = viewModel::moveFavorite,
                             discussions = viewModel.discussions,
+                            webhookWarning = webhookWarning,
                         )
                     }
                 }
