@@ -29,7 +29,7 @@ refactor/#50-... ────┘
 ## 2. dev 브랜치 (`dev/vX.Y.Z`)
 
 - 다음에 배포할 버전 하나당 하나. 저장소의 **기본 브랜치**로 둔다.
-- 새 버전을 시작할 때 `release` 에서 분기하고, 첫 PR 로 `composeApp/build.gradle.kts` 의 `packageVersion` 을 같은 버전으로 올린다 (release PR 검사에서 확인함).
+- 새 버전을 시작할 때 `release` 에서 분기하고, 첫 PR 로 `project.yml` 의 `MARKETING_VERSION` 을 같은 버전으로 올리고 `xcodegen generate` 로 만든 프로젝트까지 함께 커밋한다 (release PR 검사에서 확인함).
 - `dev/v*` 보호 규칙은 브랜치 생성 · 이름 변경도 막는다. 새 dev 브랜치는 저장소 관리자가 규칙을 잠시 끄고 만든다.
   ```bash
   RS=$(gh api repos/hyunjine/meow/rulesets --jq '.[] | select(.name=="dev 보호") | .id')
@@ -59,7 +59,7 @@ refactor/#50-... ────┘
    ```
 2. **Branch guard** 검사가 통과해야 머지할 수 있다.
    - 출발 브랜치가 `dev/vX.Y.Z` 형식인지
-   - `packageVersion` 이 `X.Y.Z` 와 같은지
+   - `MARKETING_VERSION` 이 `X.Y.Z` 와 같은지 (`project.yml` · `Meow.xcodeproj` 둘 다)
    - `vX.Y.Z` 태그가 아직 없는지
    - 본문에 사용자용 `## 릴리즈 노트` 항목이 있는지
 3. 머지되면 **Release** 워크플로가
@@ -69,13 +69,21 @@ refactor/#50-... ────┘
      - `## [개발자 노트]` — 직전 릴리즈 이후 머지된 PR 목록 (라벨별 분류, 자동 생성)
 4. 다음 버전 `dev/vX.Y.Z+1` (또는 minor/major) 을 `release` 에서 새로 만들고 기본 브랜치를 옮긴다. 다 쓴 dev 브랜치는 지워도 된다.
 
-> 앱 파일(.dmg)은 릴리즈에 첨부하지 않는다. 새 버전은 `git pull` 후 `./gradlew :composeApp:run` 또는 `packageDmg` 로 직접 빌드한다.
+> 앱 파일은 릴리즈에 첨부하지 않는다. 새 버전은 `git pull` 후 직접 빌드해 설치한다. 아이폰은 [IOS.md](IOS.md) 참고.
+
+```bash
+# 맥: 빌드 → 응용 프로그램 폴더에 설치 → 실행 (Meow 를 먼저 종료한다)
+xcodebuild -project Meow.xcodeproj -scheme Meow-macOS -configuration Release -derivedDataPath build/mac build
+rm -rf /Applications/Meow.app
+ditto build/mac/Build/Products/Release/Meow.app /Applications/Meow.app
+open /Applications/Meow.app
+```
 
 ## 4. 급한 수정 (hotfix)
 
 `release` 로는 dev 브랜치만 PR 할 수 있으므로, 급한 수정도 같은 흐름을 따른다.
 
-1. `release` 에서 `dev/vX.Y.(Z+1)` 을 만들고 `packageVersion` 을 올린다.
+1. `release` 에서 `dev/vX.Y.(Z+1)` 을 만들고 `MARKETING_VERSION` 을 올린다.
 2. `fix/#<이슈>-...` 를 그 dev 로 PR → 머지.
 3. `dev/vX.Y.(Z+1)` → `release` PR → 자동 릴리즈.
 4. 진행 중이던 다음 버전 dev 브랜치에 `release` 를 머지해 수정 사항을 반영한다.
