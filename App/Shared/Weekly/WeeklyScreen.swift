@@ -158,9 +158,9 @@ private struct DocumentCard: View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: found.row.title, note: "Word 문서 미리보기 · 편집 가능")
             RowTable(header: found.row.header, resultIsDraft: found.resultIsDraft, planIsDraft: found.planIsDraft) {
-                editor(.result, found.resultText, "이번 주 실적을 입력해 주세요", model.editResult)
+                editor(.result, \.resultText, "이번 주 실적을 입력해 주세요", model.editResult)
             } plan: {
-                editor(.plan, found.planText, "다음 주 계획을 입력해 주세요", model.editPlan)
+                editor(.plan, \.planText, "다음 주 계획을 입력해 주세요", model.editPlan)
             }
             if !found.row.found {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -195,8 +195,9 @@ private struct DocumentCard: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func editor(_ kind: DraftKind, _ text: String, _ placeholder: String, _ edit: @escaping (String) -> Void) -> some View {
-        GrowingEditor(text: Binding(get: { text }, set: { edit($0) }), placeholder: placeholder)
+    private func editor(_ kind: DraftKind, _ text: KeyPath<WeeklyModel.Found, String>, _ placeholder: String, _ edit: @escaping (String) -> Void) -> some View {
+        // 그릴 때의 값을 붙잡아 두면 한 글자 칠 때마다 커서가 끝으로 튄다. 늘 지금 값을 읽는다.
+        GrowingEditor(text: Binding(get: { model.found?[keyPath: text] ?? "" }, set: { edit($0) }), placeholder: placeholder)
             .focused(focus, equals: kind)
             .disabled(!found.row.found)
             .accessibilityLabel(kind == .result ? "실적" : "계획")
@@ -410,7 +411,12 @@ private struct NameForm: View {
         .panel()
         .onAppear {
             name = model.reportName ?? ""
+            // 아이폰은 탭에 들어올 때마다 키보드가 올라오지 않게, 이름을 바꾸려고 누른 때만.
+            #if os(macOS)
             isFocused = true
+            #else
+            isFocused = model.isEditingName
+            #endif
         }
     }
 
