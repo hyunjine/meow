@@ -461,11 +461,3 @@ private final class Storage: @unchecked Sendable {
         #expect(await self.model(name: "다른 사람").content == .idle)
     }
 }
-
-actor Counter {
-    private(set) var value = 0
-    func next() -> Int {
-        value += 1
-        return value
-    }
-}
