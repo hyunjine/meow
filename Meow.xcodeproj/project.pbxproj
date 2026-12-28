@@ -1,0 +1,498 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0D0B3C1D3E89A7A4DBB30057 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F487B45D95C21C87EFE40D0 /* AppModel.swift */; };
+		179CAC0DEADE965E5422C02F /* MeowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CA20FAC54CC81BA97F39BB3 /* MeowApp.swift */; };
+		270F6EA8719F1FDB4E28F314 /* MeowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */; };
+		37844C752D1B37263FF02401 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 12A8DD713286588E6355A40A /* Assets.xcassets */; };
+		3BCF5FED2AAE242639E76CD4 /* GitHubScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C9A4431077EB3C0C23FA9A /* GitHubScreen.swift */; };
+		4875AFA69CCAF81A3EEBC072 /* MeowCore in Frameworks */ = {isa = PBXBuildFile; productRef = D3EE762A9565F6DB26DDAE75 /* MeowCore */; };
+		4F57EB07571E44E4C99B6FB2 /* MeowCore in Frameworks */ = {isa = PBXBuildFile; productRef = FD35714D8E26A85FAA25E31E /* MeowCore */; };
+		5673C1B0F9F9502FAA894599 /* GitHubScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C9A4431077EB3C0C23FA9A /* GitHubScreen.swift */; };
+		9BE4A5CE7243B081BCF3CA51 /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41278FBE4582E3BC5238E63 /* SyncStatus.swift */; };
+		B6CDC5640CE2AAF8448F5686 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 12A8DD713286588E6355A40A /* Assets.xcassets */; };
+		DAB9C4F6BDCDDF4977E5DB46 /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41278FBE4582E3BC5238E63 /* SyncStatus.swift */; };
+		EDF5B7994C768E23545ABE5D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F487B45D95C21C87EFE40D0 /* AppModel.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0CA20FAC54CC81BA97F39BB3 /* MeowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeowApp.swift; sourceTree = "<group>"; };
+		12A8DD713286588E6355A40A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		18C9A4431077EB3C0C23FA9A /* GitHubScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubScreen.swift; sourceTree = "<group>"; };
+		2F487B45D95C21C87EFE40D0 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		2F822F4088902C5BD9FC86DA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		37869A46EE91CB5895237845 /* Meow-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Meow-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		444943186A6C0C0359FC94E7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		6E0B021C568ADC7F3C2203BA /* Meow-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Meow-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		905AF8BA678E59149616A9CB /* MeowKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeowKit; path = MeowKit; sourceTree = SOURCE_ROOT; };
+		DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeowApp.swift; sourceTree = "<group>"; };
+		F41278FBE4582E3BC5238E63 /* SyncStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStatus.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1278C2DD9F3E1ED4BA7BF047 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4875AFA69CCAF81A3EEBC072 /* MeowCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		34087C36E198C67DF234EA72 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4F57EB07571E44E4C99B6FB2 /* MeowCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		250FBA04DD09FD13441DAD9D /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D189E1FB347FEE6D80F00CD4 /* iOS */,
+				CB4A500558C5EE940A5D266A /* macOS */,
+				6479C018875856E7C196E048 /* Shared */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		363952ECC1E24954D5D52D0C /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				905AF8BA678E59149616A9CB /* MeowKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		6479C018875856E7C196E048 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				2F487B45D95C21C87EFE40D0 /* AppModel.swift */,
+				12A8DD713286588E6355A40A /* Assets.xcassets */,
+				18C9A4431077EB3C0C23FA9A /* GitHubScreen.swift */,
+				F41278FBE4582E3BC5238E63 /* SyncStatus.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A0444E789D326676D78848D8 = {
+			isa = PBXGroup;
+			children = (
+				250FBA04DD09FD13441DAD9D /* App */,
+				363952ECC1E24954D5D52D0C /* Packages */,
+				D7B60C0B1AC661E7D1277DBF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CB4A500558C5EE940A5D266A /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				444943186A6C0C0359FC94E7 /* Info.plist */,
+				DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
+		D189E1FB347FEE6D80F00CD4 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				2F822F4088902C5BD9FC86DA /* Info.plist */,
+				0CA20FAC54CC81BA97F39BB3 /* MeowApp.swift */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		D7B60C0B1AC661E7D1277DBF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6E0B021C568ADC7F3C2203BA /* Meow-iOS.app */,
+				37869A46EE91CB5895237845 /* Meow-macOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		273553FA15EE59D931EF7296 /* Meow-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B47AD81873AD941E2B30D13 /* Build configuration list for PBXNativeTarget "Meow-macOS" */;
+			buildPhases = (
+				40E050C6BD16EBAAA8CCFE98 /* Sources */,
+				489C4951D699A8E0F9887A3C /* Resources */,
+				1278C2DD9F3E1ED4BA7BF047 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Meow-macOS";
+			packageProductDependencies = (
+				D3EE762A9565F6DB26DDAE75 /* MeowCore */,
+			);
+			productName = "Meow-macOS";
+			productReference = 37869A46EE91CB5895237845 /* Meow-macOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A0B592765EDE48DB08FC505B /* Meow-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6B0002F1F20CD5C5B4EC1E77 /* Build configuration list for PBXNativeTarget "Meow-iOS" */;
+			buildPhases = (
+				DC56E04FFC20401165B5ACE5 /* Sources */,
+				E448F5D7011C36E61A3CEF67 /* Resources */,
+				34087C36E198C67DF234EA72 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Meow-iOS";
+			packageProductDependencies = (
+				FD35714D8E26A85FAA25E31E /* MeowCore */,
+			);
+			productName = "Meow-iOS";
+			productReference = 6E0B021C568ADC7F3C2203BA /* Meow-iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		1F108B7595104F52158F9CF7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					273553FA15EE59D931EF7296 = {
+						DevelopmentTeam = YCCX589JXZ;
+						ProvisioningStyle = Automatic;
+					};
+					A0B592765EDE48DB08FC505B = {
+						DevelopmentTeam = YCCX589JXZ;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = DCC21CE424DBD06096274BE7 /* Build configuration list for PBXProject "Meow" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A0444E789D326676D78848D8;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0C1A312688596084205E9DE3 /* XCLocalSwiftPackageReference "MeowKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D7B60C0B1AC661E7D1277DBF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				273553FA15EE59D931EF7296 /* Meow-macOS */,
+				A0B592765EDE48DB08FC505B /* Meow-iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		489C4951D699A8E0F9887A3C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6CDC5640CE2AAF8448F5686 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E448F5D7011C36E61A3CEF67 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				37844C752D1B37263FF02401 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		40E050C6BD16EBAAA8CCFE98 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EDF5B7994C768E23545ABE5D /* AppModel.swift in Sources */,
+				5673C1B0F9F9502FAA894599 /* GitHubScreen.swift in Sources */,
+				270F6EA8719F1FDB4E28F314 /* MeowApp.swift in Sources */,
+				9BE4A5CE7243B081BCF3CA51 /* SyncStatus.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DC56E04FFC20401165B5ACE5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D0B3C1D3E89A7A4DBB30057 /* AppModel.swift in Sources */,
+				3BCF5FED2AAE242639E76CD4 /* GitHubScreen.swift in Sources */,
+				179CAC0DEADE965E5422C02F /* MeowApp.swift in Sources */,
+				DAB9C4F6BDCDDF4977E5DB46 /* SyncStatus.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4BB37B8EC8A6340613F4F85C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = App/macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.aivn.meow.dev;
+				PRODUCT_MODULE_NAME = Meow;
+				PRODUCT_NAME = "Meow Dev";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		56CCCFC569AFBE6D0212069E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = App/macOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		745A2109F052CC995CE267B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = YCCX589JXZ;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aivn.meow;
+				PRODUCT_NAME = Meow;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		74BA4ECE66A05B6BF3C727B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		96FC4E99B2E4D53FC8BCC116 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/iOS/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		BEE5DAA68F29BF259F9270C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = YCCX589JXZ;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 2.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aivn.meow;
+				PRODUCT_NAME = Meow;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4B47AD81873AD941E2B30D13 /* Build configuration list for PBXNativeTarget "Meow-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4BB37B8EC8A6340613F4F85C /* Debug */,
+				56CCCFC569AFBE6D0212069E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6B0002F1F20CD5C5B4EC1E77 /* Build configuration list for PBXNativeTarget "Meow-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74BA4ECE66A05B6BF3C727B9 /* Debug */,
+				96FC4E99B2E4D53FC8BCC116 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DCC21CE424DBD06096274BE7 /* Build configuration list for PBXProject "Meow" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				745A2109F052CC995CE267B2 /* Debug */,
+				BEE5DAA68F29BF259F9270C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		0C1A312688596084205E9DE3 /* XCLocalSwiftPackageReference "MeowKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = MeowKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		D3EE762A9565F6DB26DDAE75 /* MeowCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MeowCore;
+		};
+		FD35714D8E26A85FAA25E31E /* MeowCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MeowCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 1F108B7595104F52158F9CF7 /* Project object */;
+}
