@@ -97,6 +97,8 @@ public final class DashboardModel {
     public private(set) var universe: RepoUniverse?
 
     @ObservationIgnored public var onNotices: ([Notice]) -> Void = { _ in }
+    /// 새로 받았거나 즐겨찾기가 바뀐 뒤.
+    @ObservationIgnored public var onUpdate: () -> Void = {}
 
     @ObservationIgnored private let loader: any DashboardLoading
     @ObservationIgnored private let settings: AppSettings
@@ -153,6 +155,7 @@ public final class DashboardModel {
         prefs.toggleFavorite(repo)
         favoritesSeeded = true
         savePrefs()
+        onUpdate()
     }
 
     public func toggleChecked(_ repo: String) {
@@ -241,6 +244,7 @@ public final class DashboardModel {
             }
             snapshot = loaded
             failure = nil
+            onUpdate()
             if !notices.isEmpty { onNotices(notices) }
         case .failure(let error):
             // 목록이 있으면 그대로 두고, 자동 조회 실패는 조용히 넘긴다.

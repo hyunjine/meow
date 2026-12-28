@@ -23,12 +23,13 @@ public final class AppSettings {
     public private(set) var supabase: SupabaseConfig?
     public var org: String { didSet { defaults.set(org, forKey: Key.org) } }
 
-    public init(defaults: UserDefaults = .standard, secrets: any SecretStore = Keychain(), legacy: LegacyConfig? = .standard) {
+    public init(defaults: UserDefaults = .standard, secrets: any SecretStore = Keychain(), legacy: LegacyConfig? = .standard,
+                environmentToken: String? = nil) {
         self.defaults = defaults
         self.secrets = secrets
         legacy?.importOnce(into: defaults, secrets: secrets)
         org = defaults.string(forKey: Key.org)?.nonBlank ?? Self.defaultOrg
-        githubToken = secrets.read(.githubToken)
+        githubToken = environmentToken ?? secrets.read(.githubToken)
         if let url = defaults.string(forKey: Key.supabaseURL), let key = secrets.read(.supabaseKey) {
             supabase = SupabaseConfig(url: url, key: key)
         }
