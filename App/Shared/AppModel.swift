@@ -29,22 +29,35 @@ enum Screen: String, CaseIterable, Identifiable {
     }
 }
 
-/// 앱 전체 상태. GitHub 토큰이 바뀌면 대시보드를 새로 만든다.
+/// 제목 줄의 동기화 상태: 점 + 라벨 + 값.
+struct SyncState: Equatable {
+    var label = "마지막 동기화"
+    var value: String
+    var isHealthy = true
+    var isLoading = false
+}
+
+/// 앱 전체 상태.
 @MainActor @Observable
 final class AppModel {
     let settings: AppSettings
-    private(set) var dashboard: DashboardModel?
-    /// 마지막 화면은 저장하지 않는다. GitHub 로 시작하고, 토큰이 없으면 구내 식당.
+    private(set) var github: GitHubSession?
+    /// 마지막 화면은 저장하지 않는다. GitHub 로 시작하고, 아이폰은 토큰이 없으면 구내 식당.
     var screen: Screen
 
     init() {
+        let environment = ProcessInfo.processInfo.environment
         #if DEBUG && os(macOS)
-        let settings = AppSettings(secrets: Keychain(suffix: ".dev"))
+        let secrets = Keychain(suffix: ".dev")
         #else
-        let settings = AppSettings()
+        let secrets = Keychain()
         #endif
+        let settings = AppSettings(secrets: secrets, environmentToken: environment["GITHUB_TOKEN"])
         self.settings = settings
         screen = settings.githubToken == nil ? .cafeteria : .github
+        #if DEBUG
+        if let start = environment["MEOW_START_SCREEN"].flatMap(Screen.init) { screen = start }
+        #endif
         connect()
     }
 
@@ -54,15 +67,34 @@ final class AppModel {
         sync(screen)
     }
 
+    /// 불러오는 중이면 건너뛴다.
     func sync(_ screen: Screen) {
         switch screen {
-        case .github: dashboard?.syncIfIdle()
+        case .github: github?.dashboard.syncIfIdle()
         case .weeklyReport, .attendance, .cafeteria: break // 각 화면을 옮길 때 연결한다.
         }
     }
 
+    func waitForSync(_ screen: Screen) async {
+        switch screen {
+        case .github: await github?.dashboard.waitForFetch()
+        case .weeklyReport, .attendance, .cafeteria: break
+        }
+    }
+
+    /// 보여 줄 것이 없으면 nil.
+    func syncState(_ screen: Screen) -> SyncState? {
+        switch screen {
+        case .github:
+            guard let dashboard = github?.dashboard else { return nil }
+            let value = dashboard.snapshot.map { MeowTime.syncLabel($0.fetchedAt) } ?? "아직 동기화 안 함"
+            return SyncState(value: value, isHealthy: dashboard.failure == nil, isLoading: dashboard.isLoading)
+        case .weeklyReport, .attendance, .cafeteria: return nil
+        }
+    }
+
     /// 앱이 앞으로 나왔을 때.
-    func syncQuietly() { dashboard?.syncQuietly() }
+    func syncQuietly() { github?.dashboard.syncQuietly() }
 
     func saveToken(_ token: String) throws {
         try settings.saveGitHubToken(token)
@@ -70,7 +102,6 @@ final class AppModel {
     }
 
     private func connect() {
-        dashboard = settings.githubToken.map { DashboardModel(loader: GitHubClient(token: $0), settings: settings) }
-        dashboard?.refresh()
+        github = settings.githubToken.map { GitHubSession(token: $0, settings: settings) }
     }
 }
