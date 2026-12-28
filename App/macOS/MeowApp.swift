@@ -24,5 +24,20 @@ struct MeowApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem?
+
+    func applicationWillFinishLaunching(_ notification: Notification) { Notifier.shared.start() }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // N-04 아이콘만 보여 준다. 메뉴 · 클릭 동작은 없다.
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let icon = NSImage(resource: .menuBarIcon)
+        icon.size = NSSize(width: 22, height: 22)
+        item.button?.image = icon
+        item.button?.toolTip = "Meow · PR Review"
+        item.button?.setAccessibilityLabel("Meow")
+        statusItem = item
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }

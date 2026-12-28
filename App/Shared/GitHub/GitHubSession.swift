@@ -96,6 +96,10 @@ final class GitHubSession {
     private func openFromEnvironment() {
         let environment = ProcessInfo.processInfo.environment
         if let index = environment["MEOW_START_TAB"].flatMap(Int.init) { tab = HomeTab.allCases[index] }
+        // 맥 알림 확인: 불러온 항목으로 `MEOW_NOTICE` 건을 보낸다.
+        if let count = environment["MEOW_NOTICE"].flatMap(Int.init) {
+            dashboard.onNotices((dashboard.snapshot?.sections.flatMap(\.items) ?? []).prefix(count).map(Notice.assigned))
+        }
         guard let index = environment["MEOW_START_ITEM"].flatMap(Int.init), let item = dashboard.items(tab).dropFirst(index).first else { return }
         openID = item.id
         segments[item.id] = ["comments": .comments, "reviews": .reviews][environment["MEOW_START_SEGMENT"] ?? ""]
