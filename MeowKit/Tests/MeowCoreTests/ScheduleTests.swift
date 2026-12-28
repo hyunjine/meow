@@ -31,6 +31,21 @@ import Testing
             #expect([parts.year, parts.month, parts.day, parts.weekOfYear] == [day.year, day.month, day.day, day.isoWeek])
         }
     }
+
+    @Test func weekNearNewYear() {
+        func doc(_ week: Int, created: String? = nil) -> WeekDoc {
+            WeekDoc(week: week, nextWeek: week + 1, driveId: "d", itemId: "i", name: "n", createdAt: created, modifiedAt: nil, webUrl: nil)
+        }
+        #expect(doc(53).monday(near: Day(2027, 1, 1)!) == Day(2026, 12, 28))
+        #expect(doc(1).monday(near: Day(2026, 12, 28)!) == Day(2027, 1, 4))
+        #expect(doc(51).monday(near: Day(2026, 12, 28)!) == Day(2026, 12, 14))
+        // 내년 26주가 날짜로는 더 가까워도 지난 문서로 본다.
+        #expect(doc(26).monday(near: Day(2026, 12, 28)!) == Day(2026, 6, 22))
+        #expect(doc(26, created: "2026-06-25T01:00:00Z").monday(near: Day(2026, 12, 28)!) == Day(2026, 6, 22))
+        // 작년 1주 문서를 이번 주 것으로 잡지 않는다.
+        #expect(doc(1, created: "2025-12-26T01:00:00Z").monday(near: Day(2027, 1, 4)!) == Day(2025, 12, 29))
+        #expect(doc(1, created: "2026-12-31T01:00:00Z").monday(near: Day(2027, 1, 4)!) == Day(2027, 1, 4))
+    }
 }
 
 @Suite struct AbsenceTests {

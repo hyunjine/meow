@@ -136,6 +136,7 @@ struct WideButton: View {
             .background(isFilled ? Color.blue : Color(.systemGray6), in: .capsule)
         }
         .buttonStyle(.tap(in: .capsule, cover: isFilled ? Cover.filled : Cover.row))
+        .accessibilityLabel(isBusy ? "\(title), 진행 중" : title)
     }
 }
 

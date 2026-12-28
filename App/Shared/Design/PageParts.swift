@@ -5,6 +5,8 @@ import SwiftUI
 struct Page<Content: View>: View {
     let app: AppModel
     let screen: Screen
+    /// 입력하는 동안에는 키보드를 내리려고 끌어도 새로고침하지 않는다.
+    var isPullPaused = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -26,7 +28,8 @@ struct Page<Content: View>: View {
             }
             .padding(.horizontal, Metric.pageMargin).padding(.vertical, 8)
         }
-        .modifier(PullToRefresh(isEnabled: state?.canSync == true) {
+        .modifier(PullToRefresh(isEnabled: app.canPull(screen)) {
+            guard !isPullPaused, app.syncState(screen)?.canSync == true else { return }
             app.sync(screen)
             await app.waitForSync(screen)
         })
@@ -136,6 +139,23 @@ extension View {
     }
 }
 
+/// 진행 중이면 글자 앞에 스피너를 단다.
+struct BusyButton: View {
+    let title: String
+    let isBusy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if isBusy { ProgressView().controlSize(.small) }
+                Text(title)
+            }
+        }
+        .accessibilityLabel(isBusy ? "\(title), 진행 중" : title)
+    }
+}
+
 /// 불러오는 중 · 비어 있음 · 실패. 내용이 들어갈 자리에 대신 나온다.
 struct StateMessage<Actions: View>: View {
     let symbol: String
@@ -197,6 +217,7 @@ struct ConnectMicrosoft: View {
     let app: AppModel
     let symbol: String
     let title: String
+    var message: String?
 
     var body: some View {
         let state = app.microsoft.state
@@ -206,18 +227,12 @@ struct ConnectMicrosoft: View {
             switch state {
             case .connecting: Text(Self.connectingGuide).font(Metric.body).foregroundStyle(.secondary)
             case .failed(let message): Text(message).font(Metric.body).foregroundStyle(.red).textSelection(.enabled)
-            case .notConnected, .connected: EmptyView()
+            case .notConnected, .connected: if let message { Text(message).font(Metric.body).foregroundStyle(.secondary) }
             }
             if case .failed = state {
                 Button("다시 시도", action: app.signIn).primaryButton()
             } else {
-                Button(action: app.signIn) {
-                    HStack(spacing: 6) {
-                        if state == .connecting { ProgressView().controlSize(.small).tint(.white) }
-                        Text("Microsoft 계정 연결")
-                    }
-                }
-                .primaryButton().disabled(state == .connecting)
+                BusyButton(title: "Microsoft 계정 연결", isBusy: state == .connecting, action: app.signIn).primaryButton().disabled(state == .connecting)
             }
         }
         .multilineTextAlignment(.center)

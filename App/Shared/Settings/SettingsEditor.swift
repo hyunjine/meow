@@ -122,7 +122,7 @@ final class SettingsEditor {
 extension AppModel {
     var signOutConfirmation: Confirmation {
         Confirmation(title: "Microsoft 로그아웃", message: "주간 보고와 출근을 함께 쓸 수 없게 돼요. 로그아웃할까요?", action: "로그아웃") { [self] in
-            Task { await microsoft.signOut() }
+            Task { await signOut() }
         }
     }
 

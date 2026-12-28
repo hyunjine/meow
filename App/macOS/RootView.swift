@@ -35,7 +35,8 @@ struct RootView: View {
         switch app.screen {
         case .github: if let session = app.github { GitHubScreen(session: session) }
         case .attendance: ScheduleScreen(app: app)
-        case .weeklyReport, .cafeteria: ComingSoon(screen: app.screen)
+        case .weeklyReport: WeeklyScreen(app: app)
+        case .cafeteria: ComingSoon(screen: app.screen)
         }
     }
 }

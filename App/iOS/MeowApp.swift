@@ -9,6 +9,7 @@ struct MeowApp: App {
         WindowGroup { RootView(app: app) }
             .onChange(of: scenePhase) { old, new in
                 if new == .active, old != .active { app.syncQuietly() }
+                if new == .background { app.weekly.store() }
             }
     }
 }
@@ -53,7 +54,8 @@ struct RootView: View {
         switch screen {
         case .github: GitHubScreen(app: app) { showsSettings = true }
         case .attendance: ScheduleScreen(app: app)
-        case .weeklyReport, .cafeteria: ComingSoon(screen: screen)
+        case .weeklyReport: WeeklyScreen(app: app)
+        case .cafeteria: ComingSoon(screen: screen)
         }
     }
 
