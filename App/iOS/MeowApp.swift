@@ -52,7 +52,8 @@ struct RootView: View {
     @ViewBuilder private func page(_ screen: Screen) -> some View {
         switch screen {
         case .github: GitHubScreen(app: app) { showsSettings = true }
-        case .weeklyReport, .attendance, .cafeteria: ComingSoon(screen: screen)
+        case .attendance: ScheduleScreen(app: app)
+        case .weeklyReport, .cafeteria: ComingSoon(screen: screen)
         }
     }
 

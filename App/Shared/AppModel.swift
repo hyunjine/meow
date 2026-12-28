@@ -19,6 +19,21 @@ enum Screen: String, CaseIterable, Identifiable {
     /// 화면 위쪽 제목.
     var title: String { self == .weeklyReport ? "주간 업무 보고" : label }
 
+    var subtitle: String? {
+        switch self {
+        case .github: return nil
+        case .weeklyReport:
+            #if os(macOS)
+            let sync = "동기화를 눌러 주세요"
+            #else
+            let sync = "아래로 당겨 새로고침해 주세요"
+            #endif
+            return "보고 메일이 오면 \(sync) · 메일에서 보고 문서 링크를 찾아 이번 주 PR 로 초안을 만들어요"
+        case .attendance: return "TeamAIVN 공용 캘린더 · 사무실/재택 제외"
+        case .cafeteria: return "kt대덕2연구센터 구내 식당 · 카카오톡 채널"
+        }
+    }
+
     @ViewBuilder var icon: some View {
         switch self {
         case .github: Image(.gitHubMark)
@@ -35,6 +50,7 @@ struct SyncState: Equatable {
     var value: String
     var isHealthy = true
     var isLoading = false
+    var canSync = true
 }
 
 /// 앱 전체 상태.
@@ -42,6 +58,7 @@ struct SyncState: Equatable {
 final class AppModel {
     let settings: AppSettings
     let microsoft: MicrosoftAuth
+    let schedule: ScheduleModel
     private(set) var github: GitHubSession?
     /// 마지막 화면은 저장하지 않는다. GitHub 로 시작하고, 아이폰은 토큰이 없으면 구내 식당.
     var screen: Screen
@@ -60,12 +77,31 @@ final class AppModel {
         #endif
         let settings = AppSettings(secrets: Keychain(suffix: suffix), environment: environment)
         self.settings = settings
-        microsoft = MicrosoftAuth(app: settings.microsoftApp, store: MicrosoftKeychain(suffix: suffix), presenter: presenter)
+        #if DEBUG
+        let store: any RefreshTokenStore = SampleMicrosoft.isOn ? SampleMicrosoft() : MicrosoftKeychain(suffix: suffix)
+        let transport: any HTTPTransport = SampleMicrosoft.isOn ? SampleMicrosoft() : URLSessionTransport.shared
+        #else
+        let store = MicrosoftKeychain(suffix: suffix), transport = URLSessionTransport.shared
+        #endif
+        microsoft = MicrosoftAuth(app: settings.microsoftApp, store: store, presenter: presenter, transport: transport)
+        let graph = GraphClient(tokens: microsoft, transport: transport)
+        let calendar = ScheduleClient(graph: graph)
+        schedule = ScheduleModel(auth: microsoft) { try await calendar.week($0) }
         screen = settings.githubToken == nil ? .cafeteria : .github
         #if DEBUG
         if let start = environment["MEOW_START_SCREEN"].flatMap(Screen.init) { screen = start }
         #endif
         connect()
+        microsoft.onChange = { [weak self] state in
+            switch state {
+            case .connected:
+                if self?.screen == .attendance { self?.schedule.loadIfNeeded() }
+            case .notConnected:
+                self?.schedule.reset()
+                Task { await calendar.reset() }
+            case .connecting, .failed: break
+            }
+        }
         Task { await microsoft.restore() }
     }
 
@@ -79,14 +115,16 @@ final class AppModel {
     func sync(_ screen: Screen) {
         switch screen {
         case .github: github?.dashboard.syncIfIdle()
-        case .weeklyReport, .attendance, .cafeteria: break // 각 화면을 옮길 때 연결한다.
+        case .attendance: schedule.syncIfIdle()
+        case .weeklyReport, .cafeteria: break // 각 화면을 옮길 때 연결한다.
         }
     }
 
     func waitForSync(_ screen: Screen) async {
         switch screen {
         case .github: await github?.dashboard.waitForFetch()
-        case .weeklyReport, .attendance, .cafeteria: break
+        case .attendance: await schedule.waitForSync()
+        case .weeklyReport, .cafeteria: break
         }
     }
 
@@ -97,8 +135,15 @@ final class AppModel {
             guard let dashboard = github?.dashboard else { return nil }
             let value = dashboard.snapshot.map { MeowTime.syncLabel($0.fetchedAt) } ?? "아직 동기화 안 함"
             return SyncState(value: value, isHealthy: dashboard.failure == nil, isLoading: dashboard.isLoading)
-        case .weeklyReport, .attendance, .cafeteria: return nil
+        case .attendance:
+            return syncState(schedule.lastSync, isLoading: schedule.isLoading, canSync: microsoft.isConnected)
+        case .weeklyReport, .cafeteria: return nil
         }
+    }
+
+    private func syncState(_ last: (at: Date, failed: Bool)?, isLoading: Bool, canSync: Bool = true) -> SyncState {
+        SyncState(label: last?.failed == true ? "마지막 동기화 · 실패" : "마지막 동기화", value: last.map { MeowTime.syncLabel($0.at) } ?? "아직 동기화 안 함",
+                  isHealthy: last?.failed == false, isLoading: isLoading, canSync: canSync)
     }
 
     /// 앱이 앞으로 나왔을 때.
