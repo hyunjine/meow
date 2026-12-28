@@ -41,6 +41,7 @@ struct SyncState: Equatable {
 @MainActor @Observable
 final class AppModel {
     let settings: AppSettings
+    let microsoft: MicrosoftAuth
     private(set) var github: GitHubSession?
     /// 마지막 화면은 저장하지 않는다. GitHub 로 시작하고, 아이폰은 토큰이 없으면 구내 식당.
     var screen: Screen
@@ -48,17 +49,24 @@ final class AppModel {
     init() {
         let environment = ProcessInfo.processInfo.environment
         #if DEBUG && os(macOS)
-        let secrets = Keychain(suffix: ".dev")
+        let suffix = ".dev"
         #else
-        let secrets = Keychain()
+        let suffix = ""
         #endif
-        let settings = AppSettings(secrets: secrets, environmentToken: environment["GITHUB_TOKEN"])
+        #if os(macOS)
+        let presenter = BrowserLogin()
+        #else
+        let presenter = InAppLogin()
+        #endif
+        let settings = AppSettings(secrets: Keychain(suffix: suffix), environment: environment)
         self.settings = settings
+        microsoft = MicrosoftAuth(app: settings.microsoftApp, store: MicrosoftKeychain(suffix: suffix), presenter: presenter)
         screen = settings.githubToken == nil ? .cafeteria : .github
         #if DEBUG
         if let start = environment["MEOW_START_SCREEN"].flatMap(Screen.init) { screen = start }
         #endif
         connect()
+        Task { await microsoft.restore() }
     }
 
     /// 메뉴를 누를 때마다 (같은 화면을 다시 눌러도) 그 화면을 새로 받는다.
@@ -99,6 +107,26 @@ final class AppModel {
     func saveToken(_ token: String) throws {
         try settings.saveGitHubToken(token)
         connect()
+    }
+
+    func disconnectGitHub() throws {
+        try settings.clearGitHubToken()
+        connect()
+    }
+
+    func saveOrg(_ org: String) {
+        settings.saveOrg(org)
+        connect()
+    }
+
+    func saveSupabase(_ config: SupabaseConfig) throws {
+        try settings.saveSupabase(config)
+        github?.connectRealtime(settings.supabase)
+    }
+
+    func clearSupabase() throws {
+        try settings.clearSupabase()
+        github?.connectRealtime(nil)
     }
 
     private func connect() {

@@ -25,20 +25,28 @@
 		4A6DF7093E8350E6136D38D5 /* ListParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBEE084F3E21AEF04E042EC1 /* ListParts.swift */; };
 		4A9326692D8D08F6AA1BF44A /* Placeholders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B6FA14425C2BC90FAD4E5B3 /* Placeholders.swift */; };
 		4F57EB07571E44E4C99B6FB2 /* MeowCore in Frameworks */ = {isa = PBXBuildFile; productRef = FD35714D8E26A85FAA25E31E /* MeowCore */; };
+		50CBD8A26F458A6F1F263BB6 /* Confirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72BE4276979A7AE7C2F887B7 /* Confirmation.swift */; };
+		5844F94C89C47EEEEFC3A114 /* BrowserLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59AEA87AE99CB0259FA27C28 /* BrowserLogin.swift */; };
 		5BB57DF90B668797C39F2564 /* GitHubSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F181A0F491B523CFE6D6F9A2 /* GitHubSession.swift */; };
+		5EEDF36EB8575E1FAA0F7CF3 /* SettingsWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA2B1F3D7819B7698CADDC5E /* SettingsWindow.swift */; };
 		645C7CEF00C990F5CE470DE4 /* MarkdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47566A91B22B56078CF9837C /* MarkdownView.swift */; };
 		6A48E3F45437B1A17EC0651D /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3237125C3BCA97BD504CE79A /* Palette.swift */; };
+		75A7D3B224C83C9B21CC4D55 /* SettingsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */; };
 		7EA0194785306F0FB3383E0C /* MergeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E38BE9EBFD18AA198E362A4 /* MergeViews.swift */; };
 		92F49B5B7905F5F2341C1E61 /* ListParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBEE084F3E21AEF04E042EC1 /* ListParts.swift */; };
 		9CD1D9BF64E223936C39838D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57789FDDE7789E7A8BD24FF9 /* RootView.swift */; };
 		9E8A5BDDB217126877027FC0 /* GitHubScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28C8979A78AAD7D7AD9ACA1E /* GitHubScreen.swift */; };
 		A8CA2D77DC78123DBE7A063A /* GitHubOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EA428DAE8CB26B6822950B3 /* GitHubOverlays.swift */; };
+		B3FA040CCC97DA639867BA60 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77FC46334EEB11C92464BAD7 /* SettingsScreen.swift */; };
 		B6CDC5640CE2AAF8448F5686 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 12A8DD713286588E6355A40A /* Assets.xcassets */; };
+		CF202006D447F144931D7091 /* SettingsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */; };
 		DDE3BFB6E14AE33BDABF5A1D /* DetailContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA734C3F8281DBCA3364AAC /* DetailContent.swift */; };
 		E04DD3D8E0AB0A4AC111CEA6 /* MergeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E38BE9EBFD18AA198E362A4 /* MergeViews.swift */; };
+		E82315B23777299BAD2FBA80 /* InAppLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E990F993E536B0304E60593 /* InAppLogin.swift */; };
 		ECE127D994BEC94EF511F351 /* ScreenParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4E1FDEDC998DF9DB562850 /* ScreenParts.swift */; };
 		EDF5B7994C768E23545ABE5D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F487B45D95C21C87EFE40D0 /* AppModel.swift */; };
 		EE60A443B2179885E9E74EEB /* TapStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4952FBFED2919EAE60535ED9 /* TapStyle.swift */; };
+		F550946F43CBC86584589DD8 /* Confirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72BE4276979A7AE7C2F887B7 /* Confirmation.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -58,12 +66,18 @@
 		4E4E1FDEDC998DF9DB562850 /* ScreenParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenParts.swift; sourceTree = "<group>"; };
 		4EA428DAE8CB26B6822950B3 /* GitHubOverlays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubOverlays.swift; sourceTree = "<group>"; };
 		57789FDDE7789E7A8BD24FF9 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		59AEA87AE99CB0259FA27C28 /* BrowserLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserLogin.swift; sourceTree = "<group>"; };
 		5EA734C3F8281DBCA3364AAC /* DetailContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailContent.swift; sourceTree = "<group>"; };
 		6E0B021C568ADC7F3C2203BA /* Meow-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Meow-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		72BE4276979A7AE7C2F887B7 /* Confirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Confirmation.swift; sourceTree = "<group>"; };
+		77FC46334EEB11C92464BAD7 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		8A075A4E814C1B0EB450D635 /* GitHubScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubScreen.swift; sourceTree = "<group>"; };
 		905AF8BA678E59149616A9CB /* MeowKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeowKit; path = MeowKit; sourceTree = SOURCE_ROOT; };
+		9E990F993E536B0304E60593 /* InAppLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InAppLogin.swift; sourceTree = "<group>"; };
 		B80F32202381C1743EB37590 /* WindowOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOverlay.swift; sourceTree = "<group>"; };
+		BA2B1F3D7819B7698CADDC5E /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
 		DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeowApp.swift; sourceTree = "<group>"; };
+		EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEditor.swift; sourceTree = "<group>"; };
 		F181A0F491B523CFE6D6F9A2 /* GitHubSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubSession.swift; sourceTree = "<group>"; };
 		FBEE084F3E21AEF04E042EC1 /* ListParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListParts.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -88,6 +102,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		09A012D5A173F605AC629CC0 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
 		250FBA04DD09FD13441DAD9D /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -114,6 +136,7 @@
 				0B6FA14425C2BC90FAD4E5B3 /* Placeholders.swift */,
 				C81F253F06B4CF7CAA66EF9D /* Design */,
 				FBB46635244605769F5AC859 /* GitHub */,
+				09A012D5A173F605AC629CC0 /* Settings */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -131,6 +154,7 @@
 			isa = PBXGroup;
 			children = (
 				29E7C4725EBE804A7C709BF5 /* Components.swift */,
+				72BE4276979A7AE7C2F887B7 /* Confirmation.swift */,
 				47566A91B22B56078CF9837C /* MarkdownView.swift */,
 				3237125C3BCA97BD504CE79A /* Palette.swift */,
 				4952FBFED2919EAE60535ED9 /* TapStyle.swift */,
@@ -141,11 +165,13 @@
 		CB4A500558C5EE940A5D266A /* macOS */ = {
 			isa = PBXGroup;
 			children = (
+				59AEA87AE99CB0259FA27C28 /* BrowserLogin.swift */,
 				4EA428DAE8CB26B6822950B3 /* GitHubOverlays.swift */,
 				28C8979A78AAD7D7AD9ACA1E /* GitHubScreen.swift */,
 				444943186A6C0C0359FC94E7 /* Info.plist */,
 				DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */,
 				57789FDDE7789E7A8BD24FF9 /* RootView.swift */,
+				BA2B1F3D7819B7698CADDC5E /* SettingsWindow.swift */,
 				B80F32202381C1743EB37590 /* WindowOverlay.swift */,
 			);
 			path = macOS;
@@ -155,9 +181,11 @@
 			isa = PBXGroup;
 			children = (
 				8A075A4E814C1B0EB450D635 /* GitHubScreen.swift */,
+				9E990F993E536B0304E60593 /* InAppLogin.swift */,
 				2F822F4088902C5BD9FC86DA /* Info.plist */,
 				0CA20FAC54CC81BA97F39BB3 /* MeowApp.swift */,
 				4E4E1FDEDC998DF9DB562850 /* ScreenParts.swift */,
+				77FC46334EEB11C92464BAD7 /* SettingsScreen.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -292,7 +320,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				EDF5B7994C768E23545ABE5D /* AppModel.swift in Sources */,
+				5844F94C89C47EEEEFC3A114 /* BrowserLogin.swift in Sources */,
 				0761754FF1570FB6529F10B4 /* Components.swift in Sources */,
+				F550946F43CBC86584589DD8 /* Confirmation.swift in Sources */,
 				1F939DBEB416CDE2CDFA997A /* DetailContent.swift in Sources */,
 				A8CA2D77DC78123DBE7A063A /* GitHubOverlays.swift in Sources */,
 				9E8A5BDDB217126877027FC0 /* GitHubScreen.swift in Sources */,
@@ -304,6 +334,8 @@
 				6A48E3F45437B1A17EC0651D /* Palette.swift in Sources */,
 				4A9326692D8D08F6AA1BF44A /* Placeholders.swift in Sources */,
 				9CD1D9BF64E223936C39838D /* RootView.swift in Sources */,
+				CF202006D447F144931D7091 /* SettingsEditor.swift in Sources */,
+				5EEDF36EB8575E1FAA0F7CF3 /* SettingsWindow.swift in Sources */,
 				EE60A443B2179885E9E74EEB /* TapStyle.swift in Sources */,
 				1E9739A2E194131A1BCE2233 /* WindowOverlay.swift in Sources */,
 			);
@@ -315,9 +347,11 @@
 			files = (
 				0D0B3C1D3E89A7A4DBB30057 /* AppModel.swift in Sources */,
 				4672B309949B1EDA178490BD /* Components.swift in Sources */,
+				50CBD8A26F458A6F1F263BB6 /* Confirmation.swift in Sources */,
 				DDE3BFB6E14AE33BDABF5A1D /* DetailContent.swift in Sources */,
 				25601A4E7BD7FAD4B4AEF22F /* GitHubScreen.swift in Sources */,
 				3CA8617081F72767FDD73F24 /* GitHubSession.swift in Sources */,
+				E82315B23777299BAD2FBA80 /* InAppLogin.swift in Sources */,
 				92F49B5B7905F5F2341C1E61 /* ListParts.swift in Sources */,
 				3E0A48B6A92D5CC967E5C6FF /* MarkdownView.swift in Sources */,
 				179CAC0DEADE965E5422C02F /* MeowApp.swift in Sources */,
@@ -325,6 +359,8 @@
 				1DEEAF8F48478457AFCEE08F /* Palette.swift in Sources */,
 				30541B3A8FC279B6E3837D48 /* Placeholders.swift in Sources */,
 				ECE127D994BEC94EF511F351 /* ScreenParts.swift in Sources */,
+				75A7D3B224C83C9B21CC4D55 /* SettingsEditor.swift in Sources */,
+				B3FA040CCC97DA639867BA60 /* SettingsScreen.swift in Sources */,
 				16A41AD9F4B36775024012D6 /* TapStyle.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

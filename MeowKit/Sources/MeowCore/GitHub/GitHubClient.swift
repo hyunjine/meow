@@ -3,7 +3,7 @@ import Foundation
 /// 원인별 안내를 하기 위해 구분하는 GitHub API 실패.
 public enum GitHubError: LocalizedError, Sendable, Equatable {
     /// 토큰 만료 · 무효 · 권한 부족. 토큰을 바꿔야 한다.
-    case unauthorized(detail: String)
+    case unauthorized(status: Int, detail: String)
     case rateLimited(remaining: Int?, limit: Int?, resetAt: Date?, detail: String)
     case http(status: Int, detail: String)
     /// GraphQL 이 HTTP 200 으로 돌려준 오류 원문 (머지 거절 등).
@@ -11,7 +11,7 @@ public enum GitHubError: LocalizedError, Sendable, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .unauthorized(let detail), .rateLimited(_, _, _, let detail), .http(_, let detail): detail
+        case .unauthorized(_, let detail), .rateLimited(_, _, _, let detail), .http(_, let detail): detail
         case .graphQL(let message): message
         }
     }
@@ -48,7 +48,7 @@ public struct GitHubClient: Sendable {
             let detail = errors.map(\.message).joined(separator: ", ")
             // GraphQL 은 rate limit · 권한 부족도 HTTP 200 + errors[].type 으로 내려준다.
             if errors.contains(where: { $0.type == "RATE_LIMITED" }) { throw Self.rateLimited(response, detail) }
-            if errors.contains(where: { $0.type == "INSUFFICIENT_SCOPES" }) { throw GitHubError.unauthorized(detail: detail) }
+            if errors.contains(where: { $0.type == "INSUFFICIENT_SCOPES" }) { throw GitHubError.unauthorized(status: response.status, detail: detail) }
             throw GitHubError.graphQL(message: detail)
         }
         guard let data = try decoder.decode(Payload<T>.self, from: response.data).data else {
@@ -66,7 +66,7 @@ public struct GitHubClient: Sendable {
                 || response.header("retry-after") != nil
                 || body.localizedCaseInsensitiveContains("rate limit")))
         if limited { return rateLimited(response, detail) }
-        if response.status == 401 || response.status == 403 { return .unauthorized(detail: detail) }
+        if response.status == 401 || response.status == 403 { return .unauthorized(status: response.status, detail: detail) }
         return .http(status: response.status, detail: detail)
     }
 

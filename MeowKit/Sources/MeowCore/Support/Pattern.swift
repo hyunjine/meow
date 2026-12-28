@@ -18,6 +18,11 @@ struct Pattern: Sendable {
         regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)).map { groups($0, in: text) }
     }
 
+    /// 모든 매치의 그룹들.
+    func allGroups(_ text: String) -> [[String]] {
+        regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { groups($0, in: text) }
+    }
+
     func replace(_ text: String, with replacement: String) -> String {
         replace(text) { _ in replacement }
     }

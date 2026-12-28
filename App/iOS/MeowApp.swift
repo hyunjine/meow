@@ -20,7 +20,11 @@ enum RootTab: Hashable {
 
 struct RootView: View {
     let app: AppModel
+    #if DEBUG
+    @State private var showsSettings = ProcessInfo.processInfo.environment["MEOW_START_SCREEN"] == "settings"
+    #else
     @State private var showsSettings = false
+    #endif
 
     var body: some View {
         // 같은 탭을 다시 눌러도 set 이 불려 새로고침된다.
@@ -33,7 +37,14 @@ struct RootView: View {
                 }
             }
             Tab("설정", systemImage: "gearshape", value: RootTab.settings) {
-                NavigationStack { TokenForm(app: app).navigationTitle("설정").titleCapsule("설정") }
+                NavigationStack {
+                    // 토큰이 바뀌면 GitHub 탭으로 돌아간다.
+                    SettingsScreen(app: app) {
+                        app.screen = .github
+                        showsSettings = false
+                    }
+                    .navigationTitle("설정").titleCapsule("설정")
+                }
             }
         }
     }
