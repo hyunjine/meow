@@ -59,6 +59,7 @@ final class AppModel {
     let settings: AppSettings
     let microsoft: MicrosoftAuth
     let schedule: ScheduleModel
+    let weekly: WeeklyModel
     private(set) var github: GitHubSession?
     /// 마지막 화면은 저장하지 않는다. GitHub 로 시작하고, 아이폰은 토큰이 없으면 구내 식당.
     var screen: Screen
@@ -87,6 +88,14 @@ final class AppModel {
         let graph = GraphClient(tokens: microsoft, transport: transport)
         let calendar = ScheduleClient(graph: graph)
         schedule = ScheduleModel(auth: microsoft) { try await calendar.week($0) }
+        let documents = WeeklyClient(graph: graph, folder: settings.weeklyFolder) { folder in await MainActor.run { settings.weeklyFolder = folder } }
+        #if DEBUG
+        weekly = SampleMicrosoft.isOn
+            ? WeeklyModel(auth: microsoft, documents: SampleWeeklyDocuments(), settings: settings, file: .none)
+            : WeeklyModel(auth: microsoft, documents: documents, settings: settings, file: .standard())
+        #else
+        weekly = WeeklyModel(auth: microsoft, documents: documents, settings: settings, file: .standard())
+        #endif
         screen = settings.githubToken == nil ? .cafeteria : .github
         #if DEBUG
         if let start = environment["MEOW_START_SCREEN"].flatMap(Screen.init) { screen = start }
@@ -96,6 +105,7 @@ final class AppModel {
             switch state {
             case .connected:
                 if self?.screen == .attendance { self?.schedule.loadIfNeeded() }
+                self?.weekly.syncIfIdle()
             case .notConnected:
                 self?.schedule.reset()
                 Task { await calendar.reset() }
@@ -116,7 +126,8 @@ final class AppModel {
         switch screen {
         case .github: github?.dashboard.syncIfIdle()
         case .attendance: schedule.syncIfIdle()
-        case .weeklyReport, .cafeteria: break // 각 화면을 옮길 때 연결한다.
+        case .weeklyReport: weekly.syncIfIdle()
+        case .cafeteria: break // 화면을 옮길 때 연결한다.
         }
     }
 
@@ -124,7 +135,8 @@ final class AppModel {
         switch screen {
         case .github: await github?.dashboard.waitForFetch()
         case .attendance: await schedule.waitForSync()
-        case .weeklyReport, .cafeteria: break
+        case .weeklyReport: await weekly.waitForSync()
+        case .cafeteria: break
         }
     }
 
@@ -137,8 +149,40 @@ final class AppModel {
             return SyncState(value: value, isHealthy: dashboard.failure == nil, isLoading: dashboard.isLoading)
         case .attendance:
             return syncState(schedule.lastSync, isLoading: schedule.isLoading, canSync: microsoft.isConnected)
-        case .weeklyReport, .cafeteria: return nil
+        case .weeklyReport:
+            let last = weekly.lastSync
+            var state = syncState(last.map { ($0.at, $0.failed) }, isLoading: weekly.isSyncing, canSync: weekly.canSync)
+            guard let last, !last.failed else { return state }
+            guard let doc = last.doc else {
+                state.label = "마지막 동기화 · 보고 메일 없음"
+                state.isHealthy = false
+                return state
+            }
+            state.label = doc.source == .mail ? "마지막 동기화 · 보고 메일" : "마지막 동기화 · 폴더"
+            #if os(macOS)
+            state.value += " · Week \(doc.doc.week)-\(doc.doc.nextWeek) 문서"
+            #else
+            state.value += " · W\(doc.doc.week)-\(doc.doc.nextWeek) 문서"
+            #endif
+            return state
+        case .cafeteria: return nil
         }
+    }
+
+    /// 당겨서 새로고침할 수 있는 화면인지. 저장 중처럼 잠깐 막히는 것은 여기서 가리지 않는다 (스크롤 위치가 풀린다).
+    func canPull(_ screen: Screen) -> Bool {
+        switch screen {
+        case .github: github != nil
+        case .weeklyReport: microsoft.isConnected && weekly.reportName != nil
+        case .attendance: microsoft.isConnected
+        case .cafeteria: true
+        }
+    }
+
+    /// 회사 계정으로 받은 것을 함께 비운다. 로그인이 만료된 때에는 반영하지 않은 편집을 지키려고 비우지 않는다.
+    func signOut() async {
+        await microsoft.signOut()
+        weekly.reset()
     }
 
     private func syncState(_ last: (at: Date, failed: Bool)?, isLoading: Bool, canSync: Bool = true) -> SyncState {
@@ -176,5 +220,12 @@ final class AppModel {
 
     private func connect() {
         github = settings.githubToken.map { GitHubSession(token: $0, settings: settings) }
+        weekly.drafts = settings.githubToken.map { token in
+            #if os(macOS)
+            DraftBuilder(github: GitHubClient(token: token), org: settings.org, summarize: ClaudeCLI.summarize)
+            #else
+            DraftBuilder(github: GitHubClient(token: token), org: settings.org) { _ in nil }
+            #endif
+        }
     }
 }

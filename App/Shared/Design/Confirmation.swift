@@ -5,6 +5,8 @@ struct Confirmation {
     let title: String
     let message: String
     let action: String
+    /// 지우거나 끊는 동작이면 빨간 버튼.
+    var isDestructive = true
     let perform: () -> Void
 }
 
@@ -22,7 +24,7 @@ private struct ConfirmModifier: ViewModifier {
     #if os(macOS)
     func body(content: Content) -> some View {
         content.alert(confirmation?.title ?? "", isPresented: isPresented, presenting: confirmation) { confirmation in
-            Button(confirmation.action, role: .destructive, action: confirmation.perform)
+            Button(confirmation.action, role: confirmation.isDestructive ? .destructive : nil, action: confirmation.perform)
             Button("취소", role: .cancel) {}
         } message: { Text($0.message) }
     }
@@ -53,7 +55,7 @@ private struct ConfirmDialog: View {
                 Text(confirmation.message).font(.subheadline).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     button("취소", Color(.systemGray5), .primary, close)
-                    button(confirmation.action, .red.opacity(0.14), .red) {
+                    button(confirmation.action, confirmation.isDestructive ? .red.opacity(0.14) : .blue, confirmation.isDestructive ? .red : .white) {
                         close()
                         confirmation.perform()
                     }

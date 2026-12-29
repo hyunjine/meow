@@ -16,6 +16,7 @@
 		1F939DBEB416CDE2CDFA997A /* DetailContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA734C3F8281DBCA3364AAC /* DetailContent.swift */; };
 		25601A4E7BD7FAD4B4AEF22F /* GitHubScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A075A4E814C1B0EB450D635 /* GitHubScreen.swift */; };
 		270F6EA8719F1FDB4E28F314 /* MeowApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */; };
+		27D765DF60865A8D274538F7 /* WeeklyScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFEE3F2F01B9BDB029C5F29F /* WeeklyScreen.swift */; };
 		30541B3A8FC279B6E3837D48 /* Placeholders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B6FA14425C2BC90FAD4E5B3 /* Placeholders.swift */; };
 		37844C752D1B37263FF02401 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 12A8DD713286588E6355A40A /* Assets.xcassets */; };
 		3CA8617081F72767FDD73F24 /* GitHubSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F181A0F491B523CFE6D6F9A2 /* GitHubSession.swift */; };
@@ -48,6 +49,7 @@
 		C76D9CC4AEFEB166E782E4CB /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1448312FBC0AFD922B887EBD /* ScheduleScreen.swift */; };
 		CF202006D447F144931D7091 /* SettingsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */; };
 		DA71AA95A75ECABB39B66335 /* PageParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DDC20335D11CBE1FC65330A /* PageParts.swift */; };
+		DDC53DCA975471514B930400 /* WeeklyScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFEE3F2F01B9BDB029C5F29F /* WeeklyScreen.swift */; };
 		DDE3BFB6E14AE33BDABF5A1D /* DetailContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA734C3F8281DBCA3364AAC /* DetailContent.swift */; };
 		E04DD3D8E0AB0A4AC111CEA6 /* MergeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E38BE9EBFD18AA198E362A4 /* MergeViews.swift */; };
 		E82315B23777299BAD2FBA80 /* InAppLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E990F993E536B0304E60593 /* InAppLogin.swift */; };
@@ -89,6 +91,7 @@
 		D1106C2E40CD59FEAA8A3C89 /* SampleMicrosoft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleMicrosoft.swift; sourceTree = "<group>"; };
 		DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeowApp.swift; sourceTree = "<group>"; };
 		EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEditor.swift; sourceTree = "<group>"; };
+		EFEE3F2F01B9BDB029C5F29F /* WeeklyScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyScreen.swift; sourceTree = "<group>"; };
 		F181A0F491B523CFE6D6F9A2 /* GitHubSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubSession.swift; sourceTree = "<group>"; };
 		F52C50D063ECC906C9E8F94D /* OutlookCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutlookCalendar.swift; sourceTree = "<group>"; };
 		FBEE084F3E21AEF04E042EC1 /* ListParts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListParts.swift; sourceTree = "<group>"; };
@@ -160,6 +163,7 @@
 				FBB46635244605769F5AC859 /* GitHub */,
 				4D50DC18C8AB25446486034C /* Schedule */,
 				09A012D5A173F605AC629CC0 /* Settings */,
+				D536D9196C451F8BBE61CB32 /* Weekly */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -212,6 +216,14 @@
 				77FC46334EEB11C92464BAD7 /* SettingsScreen.swift */,
 			);
 			path = iOS;
+			sourceTree = "<group>";
+		};
+		D536D9196C451F8BBE61CB32 /* Weekly */ = {
+			isa = PBXGroup;
+			children = (
+				EFEE3F2F01B9BDB029C5F29F /* WeeklyScreen.swift */,
+			);
+			path = Weekly;
 			sourceTree = "<group>";
 		};
 		D7B60C0B1AC661E7D1277DBF /* Products */ = {
@@ -365,6 +377,7 @@
 				CF202006D447F144931D7091 /* SettingsEditor.swift in Sources */,
 				5EEDF36EB8575E1FAA0F7CF3 /* SettingsWindow.swift in Sources */,
 				EE60A443B2179885E9E74EEB /* TapStyle.swift in Sources */,
+				27D765DF60865A8D274538F7 /* WeeklyScreen.swift in Sources */,
 				1E9739A2E194131A1BCE2233 /* WindowOverlay.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -394,6 +407,7 @@
 				75A7D3B224C83C9B21CC4D55 /* SettingsEditor.swift in Sources */,
 				B3FA040CCC97DA639867BA60 /* SettingsScreen.swift in Sources */,
 				16A41AD9F4B36775024012D6 /* TapStyle.swift in Sources */,
+				DDC53DCA975471514B930400 /* WeeklyScreen.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

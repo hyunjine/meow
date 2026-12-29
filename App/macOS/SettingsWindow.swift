@@ -37,7 +37,7 @@ struct SettingsWindow: View {
             row("토큰") {
                 SecureField("토큰", text: $editor.token, prompt: Text(editor.tokenPlaceholder)).onSubmit(editor.saveToken)
                 BusyButton(title: editor.isChecking ? "확인하는 중" : "확인 후 저장", isBusy: editor.isChecking, action: editor.saveToken)
-                    .disabled(!editor.canSaveToken)
+                    .primaryButton().disabled(!editor.canSaveToken)
             }
             Divider()
             row("조직") {
@@ -64,7 +64,7 @@ struct SettingsWindow: View {
                     Button("다시 시도", action: app.signIn).buttonStyle(.link).pointerStyle(.link)
                 case .notConnected, .connecting:
                     StatusLine(text: "연결 안 됨", isOn: false)
-                    BusyButton(title: "Microsoft 계정 연결", isBusy: state == .connecting, action: app.signIn).disabled(state == .connecting)
+                    BusyButton(title: "Microsoft 계정 연결", isBusy: state == .connecting, action: app.signIn).primaryButton().disabled(state == .connecting)
                 }
             }
         } footer: {
@@ -85,7 +85,7 @@ struct SettingsWindow: View {
             Divider()
             row("anon key") {
                 SecureField("anon key", text: $editor.supabaseKey, prompt: Text(editor.keyPlaceholder)).onSubmit(editor.saveSupabase)
-                BusyButton(title: "저장", isBusy: false, action: editor.saveSupabase).disabled(!editor.canSaveSupabase)
+                Button("저장", action: editor.saveSupabase).primaryButton().disabled(!editor.canSaveSupabase)
             }
         } footer: {
             if let error = editor.supabaseError { Text(error).foregroundStyle(.red) }
@@ -126,22 +126,5 @@ private struct StatusLine: View {
         Circle().fill(isOn ? .green : .gray).frame(width: 8, height: 8).accessibilityHidden(true)
         Text(text).foregroundStyle(isError ? .red : .primary).lineLimit(2).textSelection(.enabled)
         Spacer()
-    }
-}
-
-/// 진행 중이면 흰 스피너를 단 파란 버튼.
-private struct BusyButton: View {
-    let title: String
-    let isBusy: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                if isBusy { ProgressView().controlSize(.small).tint(.white) }
-                Text(title)
-            }
-        }
-        .buttonStyle(.borderedProminent)
     }
 }
