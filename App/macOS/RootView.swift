@@ -34,7 +34,8 @@ struct RootView: View {
     @ViewBuilder private var page: some View {
         switch app.screen {
         case .github: if let session = app.github { GitHubScreen(session: session) }
-        case .weeklyReport, .attendance, .cafeteria: ComingSoon(screen: app.screen)
+        case .attendance: ScheduleScreen(app: app)
+        case .weeklyReport, .cafeteria: ComingSoon(screen: app.screen)
         }
     }
 }
@@ -99,7 +100,11 @@ private struct Toolbar: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(app.screen.title).font(.system(size: 15, weight: .semibold))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(app.screen.title).font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
+                if let subtitle = app.screen.subtitle { Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary) }
+            }
+            .lineLimit(1)
             Spacer()
             if let state = app.syncState(app.screen) {
                 HStack(spacing: 8) {
@@ -123,7 +128,8 @@ private struct Toolbar: View {
                     .background(.blue, in: .rect(cornerRadius: 6))
                 }
                 .buttonStyle(.tap(in: .rect(cornerRadius: 6), cover: Cover.filled))
-                .disabled(state.isLoading)
+                .disabled(state.isLoading || !state.canSync)
+                .opacity(state.canSync ? 1 : 0.45)
                 .accessibilityLabel(state.isLoading ? "동기화 중" : "동기화")
             }
         }
