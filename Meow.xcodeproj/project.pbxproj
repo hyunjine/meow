@@ -35,6 +35,7 @@
 		645C7CEF00C990F5CE470DE4 /* MarkdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47566A91B22B56078CF9837C /* MarkdownView.swift */; };
 		6732C7044C2934CD474E8A73 /* Lightbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2303A3FCD513C15703FE2F17 /* Lightbox.swift */; };
 		6A48E3F45437B1A17EC0651D /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3237125C3BCA97BD504CE79A /* Palette.swift */; };
+		6FD563EF6D885E2A526C7A09 /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 845C4EC25919146EE8CA1D78 /* Notifier.swift */; };
 		75A7D3B224C83C9B21CC4D55 /* SettingsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */; };
 		7EA0194785306F0FB3383E0C /* MergeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E38BE9EBFD18AA198E362A4 /* MergeViews.swift */; };
 		8867D688FD008DA8B4F2614A /* SampleMicrosoft.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1106C2E40CD59FEAA8A3C89 /* SampleMicrosoft.swift */; };
@@ -50,6 +51,7 @@
 		C76D9CC4AEFEB166E782E4CB /* ScheduleScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1448312FBC0AFD922B887EBD /* ScheduleScreen.swift */; };
 		CD473224E7363D0614F4321E /* CafeteriaScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A266A54C609D3186A575630 /* CafeteriaScreen.swift */; };
 		CF202006D447F144931D7091 /* SettingsEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */; };
+		D9A07EFBBDBAA2871B3507F4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C4F103BBC670D60EC9A44079 /* Assets.xcassets */; };
 		DA71AA95A75ECABB39B66335 /* PageParts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DDC20335D11CBE1FC65330A /* PageParts.swift */; };
 		DDC53DCA975471514B930400 /* WeeklyScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFEE3F2F01B9BDB029C5F29F /* WeeklyScreen.swift */; };
 		DDE3BFB6E14AE33BDABF5A1D /* DetailContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA734C3F8281DBCA3364AAC /* DetailContent.swift */; };
@@ -88,12 +90,14 @@
 		6E0B021C568ADC7F3C2203BA /* Meow-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "Meow-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		72BE4276979A7AE7C2F887B7 /* Confirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Confirmation.swift; sourceTree = "<group>"; };
 		77FC46334EEB11C92464BAD7 /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		845C4EC25919146EE8CA1D78 /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
 		8A075A4E814C1B0EB450D635 /* GitHubScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GitHubScreen.swift; sourceTree = "<group>"; };
 		8A266A54C609D3186A575630 /* CafeteriaScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CafeteriaScreen.swift; sourceTree = "<group>"; };
 		905AF8BA678E59149616A9CB /* MeowKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = MeowKit; path = MeowKit; sourceTree = SOURCE_ROOT; };
 		9E990F993E536B0304E60593 /* InAppLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InAppLogin.swift; sourceTree = "<group>"; };
 		B80F32202381C1743EB37590 /* WindowOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowOverlay.swift; sourceTree = "<group>"; };
 		BA2B1F3D7819B7698CADDC5E /* SettingsWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		C4F103BBC670D60EC9A44079 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D1106C2E40CD59FEAA8A3C89 /* SampleMicrosoft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleMicrosoft.swift; sourceTree = "<group>"; };
 		DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeowApp.swift; sourceTree = "<group>"; };
 		EAEA727630DEEECD8D7EA7A0 /* SettingsEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEditor.swift; sourceTree = "<group>"; };
@@ -199,11 +203,13 @@
 		CB4A500558C5EE940A5D266A /* macOS */ = {
 			isa = PBXGroup;
 			children = (
+				C4F103BBC670D60EC9A44079 /* Assets.xcassets */,
 				59AEA87AE99CB0259FA27C28 /* BrowserLogin.swift */,
 				4EA428DAE8CB26B6822950B3 /* GitHubOverlays.swift */,
 				28C8979A78AAD7D7AD9ACA1E /* GitHubScreen.swift */,
 				444943186A6C0C0359FC94E7 /* Info.plist */,
 				DE0C9D6A5123DE9AEFFBEFE0 /* MeowApp.swift */,
+				845C4EC25919146EE8CA1D78 /* Notifier.swift */,
 				57789FDDE7789E7A8BD24FF9 /* RootView.swift */,
 				BA2B1F3D7819B7698CADDC5E /* SettingsWindow.swift */,
 				B80F32202381C1743EB37590 /* WindowOverlay.swift */,
@@ -353,6 +359,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B6CDC5640CE2AAF8448F5686 /* Assets.xcassets in Resources */,
+				D9A07EFBBDBAA2871B3507F4 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -386,6 +393,7 @@
 				645C7CEF00C990F5CE470DE4 /* MarkdownView.swift in Sources */,
 				270F6EA8719F1FDB4E28F314 /* MeowApp.swift in Sources */,
 				E04DD3D8E0AB0A4AC111CEA6 /* MergeViews.swift in Sources */,
+				6FD563EF6D885E2A526C7A09 /* Notifier.swift in Sources */,
 				5F4DED4353F9E455FB918F35 /* OutlookCalendar.swift in Sources */,
 				B631AC843A5B17359B561865 /* PageParts.swift in Sources */,
 				6A48E3F45437B1A17EC0651D /* Palette.swift in Sources */,

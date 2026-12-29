@@ -226,6 +226,9 @@ final class AppModel {
 
     private func connect() {
         github = settings.githubToken.map { GitHubSession(token: $0, settings: settings) }
+        #if os(macOS)
+        github?.dashboard.onNotices = { Notifier.shared.post($0) }
+        #endif
         weekly.drafts = settings.githubToken.map { token in
             #if os(macOS)
             DraftBuilder(github: GitHubClient(token: token), org: settings.org, summarize: ClaudeCLI.summarize)
