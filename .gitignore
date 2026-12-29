@@ -42,3 +42,8 @@ iosApp/build/
 iosApp/DerivedData/
 xcuserdata/
 *.xcuserstate
+
+# Swift (#194) — 패키지 · Xcode 빌드 산출물
+.build/
+.swiftpm/
+DerivedData/

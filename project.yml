@@ -1,0 +1,71 @@
+# Meow.xcodeproj 생성 스펙 (XcodeGen). 구성을 바꿀 때는 이 파일을 고친 뒤 레포 루트에서
+#   xcodegen generate
+# 로 다시 만들어 함께 커밋한다. 열고 빌드하기만 할 때는 xcodegen 이 필요 없다.
+name: Meow
+options:
+  deploymentTarget:
+    macOS: "26.0"
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: YCCX589JXZ
+    CODE_SIGN_STYLE: Automatic
+    PRODUCT_NAME: Meow
+    PRODUCT_BUNDLE_IDENTIFIER: com.aivn.meow
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+packages:
+  MeowKit:
+    path: MeowKit
+targets:
+  Meow-macOS:
+    type: application
+    platform: macOS
+    sources: [App/Shared, App/macOS]
+    dependencies: [{ package: MeowKit, product: MeowCore }]
+    info:
+      path: App/macOS/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSRequiresAquaSystemAppearance: true
+    settings:
+      base:
+        ENABLE_HARDENED_RUNTIME: YES
+      configs:
+        # 개발본은 설치해 쓰는 Meow 와 이름 · 설정 · 키체인이 겹치지 않게 따로 둔다.
+        Debug:
+          PRODUCT_NAME: Meow Dev
+          PRODUCT_MODULE_NAME: Meow
+          PRODUCT_BUNDLE_IDENTIFIER: com.aivn.meow.dev
+  Meow-iOS:
+    type: application
+    platform: iOS
+    sources: [App/Shared, App/iOS]
+    dependencies: [{ package: MeowKit, product: MeowCore }]
+    info:
+      path: App/iOS/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Light
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+schemes:
+  Meow-macOS:
+    build: { targets: { Meow-macOS: all } }
+    test: { targets: [{ package: MeowKit/MeowCoreTests }] }
+  Meow-iOS:
+    build: { targets: { Meow-iOS: all } }
+    test: { targets: [{ package: MeowKit/MeowCoreTests }] }
