@@ -25,6 +25,8 @@ public enum Tint: Hashable, Sendable {
 public struct Chip: Hashable, Sendable {
     public var text: String
     public var tint: Tint
+    /// 글자 앞의 색 점 (리뷰 대기 PR 탭의 CI 칩).
+    public var hasDot = false
     public init(_ text: String, _ tint: Tint) {
         self.text = text
         self.tint = tint
