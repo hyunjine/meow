@@ -3,14 +3,10 @@ build/
 */build/
 out/
 
-# Gradle
+# 1.x (Kotlin) 빌드가 남긴 폴더
 .gradle/
-gradle-app.setting
-!gradle-wrapper.jar
-!gradle-wrapper.properties
-
-# Kotlin
 .kotlin/
+local.properties
 
 # IDE
 .idea/
@@ -26,7 +22,6 @@ gradle-app.setting
 # Local env / secrets
 .env
 .env.local
-local.properties
 
 # Logs
 *.log
@@ -37,9 +32,7 @@ local.properties
 # Supabase CLI 로컬 상태 (supabase link)
 supabase/.temp/
 
-# iOS (#165) — Xcode 사용자 상태 · 빌드 산출물
-iosApp/build/
-iosApp/DerivedData/
+# Xcode 사용자 상태
 xcuserdata/
 *.xcuserstate
 

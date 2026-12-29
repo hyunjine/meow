@@ -1,18 +1,18 @@
 # Supabase 셋업 — Meow 실시간 알림
 
-Meow 데스크톱 앱이 GitHub 이벤트를 실시간으로 받아 macOS 알림으로 띄우는 파이프라인.
+Meow 가 GitHub 이벤트를 실시간으로 받아 화면에 반영하고 맥 알림으로 띄우는 파이프라인.
 
 ```
 GitHub Webhook  →  Supabase Edge Function (gh-webhook)
-                          ↓ 체크한 레포(repo_subscriptions)의 알림만 INSERT
+                          ↓ 즐겨찾기 레포(repo_subscriptions)의 알림만 INSERT
           Postgres · pr_events (리뷰 요청) / notify_events (그 밖의 알림)
                           ↓ Realtime Broadcast (사람별 채널)
-                    Meow.app → macOS 알림
+                    Meow → 화면 반영 · 맥 알림
 
-Meow.app  →  meow-subscriptions  →  체크 목록 저장 + 웹훅이 없는 레포에 웹훅 등록
+Meow  →  meow-subscriptions  →  즐겨찾기 목록 저장 + 웹훅이 없는 레포에 웹훅 등록
 ```
 
-앱은 사이드바 체크가 바뀔 때마다 `meow-subscriptions` 에 목록을 보냅니다. 본인 확인과 웹훅 등록은 요청에 실린 GitHub 토큰으로 하고
+앱은 즐겨찾기가 바뀔 때마다 `meow-subscriptions` 에 목록을 보냅니다. 본인 확인과 웹훅 등록은 요청에 실린 GitHub 토큰으로 하고
 (저장하지 않음), 응답으로 내 채널 이름을 받아 구독합니다. 알림 테이블은 공개 키(anon)로 읽을 수 없습니다.
 
 | GitHub 이벤트 | 조건 | 저장 | 알림 받는 사람 |
@@ -41,7 +41,7 @@ Meow.app  →  meow-subscriptions  →  체크 목록 저장 + 웹훅이 없는 
 
 - [Supabase CLI](https://supabase.com/docs/guides/cli) (`brew install supabase/tap/supabase`)
 - Supabase 계정 (free tier 로 충분)
-- 체크할 레포의 **admin 권한** (웹훅 자동 등록용)
+- 즐겨찾기할 레포의 **admin 권한** (웹훅 자동 등록용)
 
 ## 2. Supabase 프로젝트 생성
 
@@ -61,7 +61,7 @@ supabase db reset
 supabase db push
 ```
 
-`migrations/` 의 SQL(`pr_events` · 라벨 컬럼 · `notify_events` · `thread_participants` · 체크 목록과 채널)이 순서대로 실행됩니다.
+`migrations/` 의 SQL(`pr_events` · 라벨 컬럼 · `notify_events` · `thread_participants` · 구독 목록과 채널)이 순서대로 실행됩니다.
 
 ## 4. Edge Function 배포
 
@@ -78,15 +78,17 @@ supabase functions deploy meow-subscriptions --no-verify-jwt
 
 ## 5. 웹훅 등록 (자동)
 
-앱 사이드바에서 레포를 체크하면 웹훅이 자동으로 등록됩니다. 이미 있으면 모자란 이벤트만 더합니다.
+앱에서 레포를 즐겨찾기에 넣으면 웹훅이 자동으로 등록됩니다. 이미 있으면 모자란 이벤트만 더합니다.
 admin 권한이 없는 레포는 등록하지 못하고, GitHub 화면 위에 안내가 뜹니다.
 
 조직 웹훅을 따로 등록했다면 중복 알림을 막기 위해 그 owner 의 레포별 등록을 끕니다:
 `supabase secrets set ORG_WEBHOOK_OWNERS=Team-AIVN`
 
-## 6. 데스크톱 앱 설정
+## 6. 앱 설정
 
-`~/.config/meow/supabase_url`, `~/.config/meow/supabase_anon` 파일 생성:
+앱 **설정 › 실시간 알림**에 Supabase URL 과 anon key 를 넣습니다 (맥 · 아이폰 같음).
+
+맥은 처음 실행할 때 한 번 아래 파일이 있으면 가져옵니다. 그 뒤로는 파일을 고쳐도 반영되지 않으니 설정 화면에서 바꿉니다.
 
 ```bash
 mkdir -p ~/.config/meow
@@ -102,7 +104,7 @@ export MEOW_SUPABASE_URL=https://<ref>.supabase.co
 export MEOW_SUPABASE_ANON_KEY=<anon key>
 ```
 
-앱을 재실행하면 체크 목록을 등록하고 내 채널을 구독합니다. 설정이 없으면 실시간 알림 없이 전체 조회만 합니다.
+연결되면 즐겨찾기 목록을 등록하고 내 채널을 구독합니다. 설정이 없으면 실시간 알림 없이 전체 조회만 합니다.
 
 ## 4~6단계 자동화 스크립트
 
@@ -145,7 +147,7 @@ supabase/scripts/setup.sh \
 
 ## 7. 동작 확인
 
-1. 다른 계정으로 체크한 저장소에 PR 생성 → hyunjine 에게 리뷰 요청
+1. 다른 계정으로 즐겨찾기한 저장소에 PR 생성 → hyunjine 에게 리뷰 요청
 2. Supabase Dashboard → Table Editor → `pr_events` 에 새 행 뜨는지 확인
 3. macOS 알림 배너 팝업 (5초 안팎)
 4. 다른 계정으로 내 이슈 · PR 에 댓글 · 내 PR 에 Comment 리뷰 · 내가 댓글 단 스레드에 댓글 · `@hyunjine` 멘션 · 이슈 할당 · 내 PR 승인을 해 보고

@@ -2,7 +2,7 @@ name: Branch guard
 
 # PR 의 대상/출발 브랜치가 배포 전략(docs/RELEASE.md)을 따르는지 검사한다.
 # - 작업 브랜치 <태그>/#<이슈번호>-<내용> → dev/vX.Y.Z
-# - dev/vX.Y.Z → release (태그 중복 · packageVersion 일치까지 확인)
+# - dev/vX.Y.Z → release (태그 중복 · 앱 버전 일치까지 확인)
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -52,8 +52,11 @@ jobs:
         run: |
           set -euo pipefail
           VER="${HEAD#dev/v}"
-          APP_VER=$(grep -oE 'packageVersion = "[0-9.]+"' composeApp/build.gradle.kts | grep -oE '[0-9.]+')
-          [ "$APP_VER" = "$VER" ] || { echo "::error::composeApp/build.gradle.kts 의 packageVersion($APP_VER)이 브랜치 버전($VER)과 달라요"; exit 1; }
+          # project.yml 만 고치고 xcodegen 을 안 돌린 경우도 잡도록 만들어진 프로젝트까지 본다.
+          for FILE in project.yml Meow.xcodeproj/project.pbxproj; do
+            APP_VER=$(sed -nE 's/^[[:space:]]*MARKETING_VERSION(:| =) "?([0-9.]+)"?;?$/\2/p' "$FILE" | sort -u | paste -sd, -)
+            [ "$APP_VER" = "$VER" ] || { echo "::error::$FILE 의 MARKETING_VERSION($APP_VER)이 브랜치 버전($VER)과 달라요"; exit 1; }
+          done
           if gh api "repos/${{ github.repository }}/git/ref/tags/v$VER" >/dev/null 2>&1; then
             echo "::error::v$VER 태그가 이미 있어요. 버전을 올린 dev 브랜치로 PR 해 주세요"; exit 1
           fi
