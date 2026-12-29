@@ -26,8 +26,13 @@ struct RootView: View {
                 }
             }
             if let session = app.github { GitHubOverlays(app: app, session: session) }
+            if let target = app.lightbox {
+                LightboxView(target: target) { app.lightbox = $0 } close: { app.lightbox = nil }.transition(.opacity)
+            }
         }
         .ignoresSafeArea()
+        .animation(.easeOut(duration: 0.15), value: app.lightbox == nil)
+        .environment(\.cafeteriaPhotos, app.cafeteriaPhotos)
         .environment(\.imageLoader, app.github?.images ?? ImageLoader(token: nil))
     }
 
@@ -36,7 +41,7 @@ struct RootView: View {
         case .github: if let session = app.github { GitHubScreen(session: session) }
         case .attendance: ScheduleScreen(app: app)
         case .weeklyReport: WeeklyScreen(app: app)
-        case .cafeteria: ComingSoon(screen: app.screen)
+        case .cafeteria: CafeteriaScreen(app: app)
         }
     }
 }

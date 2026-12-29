@@ -127,6 +127,17 @@ enum ImagePhase {
     case loading, failed
     /// 이미지와 픽셀 크기.
     case loaded(Image, CGSize)
+
+    /// 이미지가 아니면 nil.
+    init?(_ data: Data) {
+        #if os(macOS)
+        guard let image = NSImage(data: data), let rep = image.representations.first else { return nil }
+        self = .loaded(Image(nsImage: image), rep.pixelsWide > 0 ? CGSize(width: rep.pixelsWide, height: rep.pixelsHigh) : image.size)
+        #else
+        guard let image = UIImage(data: data) else { return nil }
+        self = .loaded(Image(uiImage: image), CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
+        #endif
+    }
 }
 
 struct RemoteImage<Content: View>: View {
@@ -141,19 +152,8 @@ struct RemoteImage<Content: View>: View {
             guard let url else { return }
             let data = await loader.data(url)
             if Task.isCancelled { return }
-            phase = data.flatMap(Self.decode) ?? .failed
+            phase = data.flatMap(ImagePhase.init) ?? .failed
         }
-    }
-
-    private static func decode(_ data: Data) -> ImagePhase? {
-        #if os(macOS)
-        guard let image = NSImage(data: data), let rep = image.representations.first else { return nil }
-        let size = rep.pixelsWide > 0 ? CGSize(width: rep.pixelsWide, height: rep.pixelsHigh) : image.size
-        return .loaded(Image(nsImage: image), size)
-        #else
-        guard let image = UIImage(data: data) else { return nil }
-        return .loaded(Image(uiImage: image), CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale))
-        #endif
     }
 }
 

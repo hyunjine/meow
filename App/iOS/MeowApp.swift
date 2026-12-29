@@ -48,6 +48,13 @@ struct RootView: View {
                 }
             }
         }
+        .fullScreenCover(isPresented: Binding(get: { app.lightbox != nil }, set: { if !$0 { app.lightbox = nil } })) {
+            if let target = app.lightbox {
+                LightboxView(target: target) { app.lightbox = $0 } close: { app.lightbox = nil }.presentationBackground(.clear)
+            }
+        }
+        .transaction(value: app.lightbox == nil) { $0.disablesAnimations = true }
+        .environment(\.cafeteriaPhotos, app.cafeteriaPhotos)
     }
 
     @ViewBuilder private func page(_ screen: Screen) -> some View {
@@ -55,7 +62,7 @@ struct RootView: View {
         case .github: GitHubScreen(app: app) { showsSettings = true }
         case .attendance: ScheduleScreen(app: app)
         case .weeklyReport: WeeklyScreen(app: app)
-        case .cafeteria: ComingSoon(screen: screen)
+        case .cafeteria: CafeteriaScreen(app: app)
         }
     }
 

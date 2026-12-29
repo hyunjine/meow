@@ -83,6 +83,36 @@ private struct KeyCatcher: NSViewRepresentable {
     }
 }
 
+extension View {
+    /// 스크롤 휠 · 두 손가락 스크롤을 화면 왼쪽 위 기준 위치와 함께 받는다. 뒤의 스크롤 영역은 움직이지 않는다.
+    func onScrollWheel(_ handle: @escaping (NSEvent, CGPoint) -> Void) -> some View { background(ScrollCatcher(handle: handle)) }
+}
+
+private struct ScrollCatcher: NSViewRepresentable {
+    let handle: (NSEvent, CGPoint) -> Void
+
+    func makeNSView(context: Context) -> CatcherView { CatcherView() }
+    func updateNSView(_ view: CatcherView, context: Context) { view.handle = handle }
+
+    final class CatcherView: NSView {
+        var handle: (NSEvent, CGPoint) -> Void = { _, _ in }
+        private var monitor: Any?
+        override var isFlipped: Bool { true }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = window == nil ? nil : NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+                guard let self, event.window === window else { return event }
+                handle(event, convert(event.locationInWindow, from: nil))
+                return nil
+            }
+        }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    }
+}
+
 extension NSEvent {
     /// 글자를 입력하는 중이면 단축키로 쓰지 않는다.
     @MainActor var isTyping: Bool { (window?.firstResponder as? NSTextView)?.isEditable == true }

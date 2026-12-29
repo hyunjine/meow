@@ -34,6 +34,15 @@ public enum MeowTime {
         return calendar.isDate(date, inSameDayAs: now) ? "오늘 \(time)" : "\(c.month!)/\(c.day!) \(time)"
     }
 
+    /// `16:59` (KST)
+    public static func clock(_ date: Date) -> String {
+        let minutes = Int(date.timeIntervalSince(Day(date).start) / 60)
+        return String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    }
+
+    /// `12/18(금) 16:59` (KST)
+    public static func posted(_ date: Date) -> String { "\(Day(date).short)(\(Day(date).weekdayName)) \(clock(date))" }
+
     private static func elapsed(since iso: String, now: Date) -> Int? {
         parse(iso).map { max(0, Int(now.timeIntervalSince($0))) }
     }

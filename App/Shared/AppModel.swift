@@ -60,6 +60,9 @@ final class AppModel {
     let microsoft: MicrosoftAuth
     let schedule: ScheduleModel
     let weekly: WeeklyModel
+    let cafeteria: CafeteriaModel
+    let cafeteriaPhotos = ImageLoader(token: nil, folder: .cachesDirectory.appending(path: "\(Bundle.main.bundleIdentifier ?? "Meow")/cafeteria"))
+    var lightbox: Lightbox?
     private(set) var github: GitHubSession?
     /// 마지막 화면은 저장하지 않는다. GitHub 로 시작하고, 아이폰은 토큰이 없으면 구내 식당.
     var screen: Screen
@@ -96,6 +99,8 @@ final class AppModel {
         #else
         weekly = WeeklyModel(auth: microsoft, documents: documents, settings: settings, file: .standard())
         #endif
+        let kakao = KakaoChannel()
+        cafeteria = CafeteriaModel { try await kakao.week($0) }
         screen = settings.githubToken == nil ? .cafeteria : .github
         #if DEBUG
         if let start = environment["MEOW_START_SCREEN"].flatMap(Screen.init) { screen = start }
@@ -113,6 +118,7 @@ final class AppModel {
             }
         }
         Task { await microsoft.restore() }
+        cafeteria.start()
     }
 
     /// 메뉴를 누를 때마다 (같은 화면을 다시 눌러도) 그 화면을 새로 받는다.
@@ -127,7 +133,7 @@ final class AppModel {
         case .github: github?.dashboard.syncIfIdle()
         case .attendance: schedule.syncIfIdle()
         case .weeklyReport: weekly.syncIfIdle()
-        case .cafeteria: break // 화면을 옮길 때 연결한다.
+        case .cafeteria: cafeteria.syncIfIdle()
         }
     }
 
@@ -136,7 +142,7 @@ final class AppModel {
         case .github: await github?.dashboard.waitForFetch()
         case .attendance: await schedule.waitForSync()
         case .weeklyReport: await weekly.waitForSync()
-        case .cafeteria: break
+        case .cafeteria: await cafeteria.waitForSync()
         }
     }
 
@@ -165,7 +171,7 @@ final class AppModel {
             state.value += " · W\(doc.doc.week)-\(doc.doc.nextWeek) 문서"
             #endif
             return state
-        case .cafeteria: return nil
+        case .cafeteria: return syncState(cafeteria.lastSync, isLoading: cafeteria.isLoading)
         }
     }
 
