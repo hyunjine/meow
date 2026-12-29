@@ -183,7 +183,7 @@ private actor StubLoader: DashboardLoading {
     }
 
     @Test func 실패해도_목록을_유지하고_자동_조회_실패는_조용하다() async {
-        let model = DashboardModel(loader: StubLoader(.failure(.unauthorized(detail: "d")), .success(snapshot(pull("p"))), .failure(.http(status: 500, detail: "e"))),
+        let model = DashboardModel(loader: StubLoader(.failure(.unauthorized(status: 401, detail: "d")), .success(snapshot(pull("p"))), .failure(.http(status: 500, detail: "e"))),
                                    settings: settings(favorites: ["o/r"]))
         await sync(model)
         #expect(model.failure == .auth("d"))

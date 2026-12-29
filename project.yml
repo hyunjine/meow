@@ -57,6 +57,11 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
+        # Microsoft 로그인이 돌아올 주소와 Outlook 앱 열기.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.aivn.meow.msauth
+            CFBundleURLSchemes: [msauth.com.aivn.meow]
+        LSApplicationQueriesSchemes: [ms-outlook]
         UILaunchScreen: {}
         UIUserInterfaceStyle: Light
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

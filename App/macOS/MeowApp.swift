@@ -18,7 +18,7 @@ struct MeowApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1440, height: 900)
 
-        Settings { TokenForm(app: app).frame(width: 480).preferredColorScheme(.light) }
+        Settings { SettingsWindow(app: app).preferredColorScheme(.light) }
     }
 }
 

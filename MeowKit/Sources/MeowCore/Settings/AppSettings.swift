@@ -10,7 +10,7 @@ public struct SupabaseConfig: Equatable, Sendable {
     }
 }
 
-/// 앱 설정. 토큰 · 키는 키체인에, 조직 · 주소 · 목록은 UserDefaults 에 둔다.
+/// 앱 설정. 토큰 · 키는 키체인에, 조직 · 주소 · 목록은 UserDefaults 에 둔다. 환경변수가 있으면 그 값이 먼저다.
 @MainActor @Observable
 public final class AppSettings {
     public static let defaultOrg = "Team-AIVN"
@@ -21,16 +21,17 @@ public final class AppSettings {
     /// 값이 바뀌면 화면이 새 토큰으로 대시보드를 다시 만든다.
     public private(set) var githubToken: String?
     public private(set) var supabase: SupabaseConfig?
-    public var org: String { didSet { defaults.set(org, forKey: Key.org) } }
+    public private(set) var org: String
 
     public init(defaults: UserDefaults = .standard, secrets: any SecretStore = Keychain(), legacy: LegacyConfig? = .standard,
-                environmentToken: String? = nil) {
+                environment: [String: String] = [:]) {
         self.defaults = defaults
         self.secrets = secrets
         legacy?.importOnce(into: defaults, secrets: secrets)
-        org = defaults.string(forKey: Key.org)?.nonBlank ?? Self.defaultOrg
-        githubToken = environmentToken ?? secrets.read(.githubToken)
-        if let url = defaults.string(forKey: Key.supabaseURL), let key = secrets.read(.supabaseKey) {
+        org = environment["MEOW_GITHUB_ORG"]?.nonBlank ?? defaults.string(forKey: Key.org)?.nonBlank ?? Self.defaultOrg
+        githubToken = environment["GITHUB_TOKEN"]?.nonBlank ?? secrets.read(.githubToken)
+        if let url = environment["MEOW_SUPABASE_URL"]?.nonBlank ?? defaults.string(forKey: Key.supabaseURL),
+           let key = environment["MEOW_SUPABASE_ANON_KEY"]?.nonBlank ?? secrets.read(.supabaseKey) {
             supabase = SupabaseConfig(url: url, key: key)
         }
     }
@@ -40,16 +41,24 @@ public final class AppSettings {
         githubToken = token.trimmed
     }
 
+    /// 비우면 기본 조직으로 돌아간다.
+    public func saveOrg(_ org: String) {
+        self.org = org.nonBlank ?? Self.defaultOrg
+        defaults.set(self.org, forKey: Key.org)
+    }
+
     public func clearGitHubToken() throws {
         try secrets.delete(.githubToken)
         githubToken = nil
     }
 
     public func saveSupabase(_ config: SupabaseConfig) throws {
-        let config = SupabaseConfig(url: config.url.trimmed, key: config.key.trimmed)
+        var config = SupabaseConfig(url: config.url.trimmed, key: config.key.trimmed)
+        while config.url.hasSuffix("/") { config.url.removeLast() }
         guard let url = URLComponents(string: config.url), url.scheme == "https", url.host?.isEmpty == false else {
-            throw MeowError("https:// 로 시작하는 주소를 넣어 주세요")
+            throw MeowError("URL 은 https:// 로 시작해야 해요")
         }
+        guard !config.key.isEmpty else { throw MeowError("anon key 를 넣어 주세요") }
         try secrets.write(config.key, for: .supabaseKey)
         defaults.set(config.url, forKey: Key.supabaseURL)
         supabase = config
@@ -59,6 +68,25 @@ public final class AppSettings {
         try secrets.delete(.supabaseKey)
         defaults.removeObject(forKey: Key.supabaseURL)
         supabase = nil
+    }
+
+    /// 주간회의 표에서 내 행을 찾는 이름.
+    var reportName: String? {
+        get { defaults.string(forKey: Key.reportName)?.nonBlank }
+        set { defaults.set(newValue, forKey: Key.reportName) }
+    }
+
+    /// 찾아 둔 주간회의 폴더.
+    public var weeklyFolder: String? {
+        get { defaults.string(forKey: Key.weeklyFolder) }
+        set { defaults.set(newValue, forKey: Key.weeklyFolder) }
+    }
+
+    public var microsoftApp: MicrosoftApp {
+        var app = MicrosoftApp()
+        if let id = defaults.string(forKey: Key.msClientID)?.nonBlank { app.clientID = id }
+        if let id = defaults.string(forKey: Key.msTenantID)?.nonBlank { app.tenantID = id }
+        return app
     }
 
     /// 저장한 적이 없으면 nil (빈 목록과 다르다).

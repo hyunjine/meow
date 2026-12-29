@@ -77,7 +77,7 @@ public enum LoadFailure: Equatable, Sendable {
 
     init(_ error: any Error) {
         self = switch error as? GitHubError {
-        case .unauthorized(let detail): .auth(detail)
+        case .unauthorized(_, let detail): .auth(detail)
         case .rateLimited(let remaining, let limit, let resetAt, let detail):
             .rateLimited(detail, remaining: remaining, limit: limit, resetAt: resetAt)
         default: .other(error.localizedDescription)
