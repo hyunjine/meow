@@ -111,13 +111,11 @@ private struct Toolbar: View {
     @Environment(\.pageInset) private var inset
 
     var body: some View {
+        // 제목 줄은 화면마다 같은 자리에 둔다. 부제는 그 아래에 붙고, 없는 화면도 자리는 남긴다.
+        VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(app.screen.title).font(.system(size: 22, weight: .bold)).accessibilityAddTraits(.isHeader)
-                if let subtitle = app.screen.subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary) }
-            }
-            .lineLimit(1)
-            .allowsHitTesting(false)
+            Text(app.screen.title).font(.system(size: 22, weight: .bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+                .allowsHitTesting(false)
             Spacer()
             if let state = app.syncState(app.screen) {
                 HStack(spacing: 8) {
@@ -147,10 +145,13 @@ private struct Toolbar: View {
                 .accessibilityLabel(state.isLoading ? "동기화 중" : "동기화")
             }
         }
+        .frame(height: 28)
+            Text(app.screen.subtitle ?? " ").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).frame(height: 15)
+                .allowsHitTesting(false).accessibilityHidden(app.screen.subtitle == nil)
+        }
         .padding(.horizontal, inset)
-        .frame(height: 60)
-        // 제목이 사이드바의 Meow 줄과 같은 높이에 온다. 위쪽 빈 띠도 창을 끄는 자리다.
-        .padding(.top, 42)
+        // 위쪽 빈 띠도 창을 끄는 자리다.
+        .padding(.top, 76)
         .background(Color.white.titleBarGestures())
     }
 }

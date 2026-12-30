@@ -95,6 +95,14 @@ private struct HomeContent: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(\.emptyStateShift, emptyShift)
+    }
+
+    /// 즐겨찾기 카드가 차지한 폭의 절반. 안내가 카드와 겹칠 만큼 좁으면 덜 당긴다.
+    private var emptyShift: CGFloat {
+        guard width >= 760 else { return 0 }
+        let side: CGFloat = 240 + 20
+        return min(side / 2, max((width - side - 440) / 2, 0))
     }
 }
 
