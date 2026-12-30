@@ -113,6 +113,21 @@ private struct ScrollCatcher: NSViewRepresentable {
     }
 }
 
+extension View {
+    /// 직접 그린 도구 막대를 맥 제목 막대처럼: 끌면 창을 옮기고, 두 번 누르면 시스템 설정에서 고른 동작(기본은 확대)을 한다.
+    func titleBarGestures() -> some View {
+        contentShape(.rect)
+            .gesture(WindowDragGesture())
+            .simultaneousGesture(TapGesture(count: 2).onEnded {
+                switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+                case "None": break
+                case "Minimize": NSApp.keyWindow?.performMiniaturize(nil)
+                default: NSApp.keyWindow?.performZoom(nil)
+                }
+            })
+    }
+}
+
 extension NSEvent {
     /// 글자를 입력하는 중이면 단축키로 쓰지 않는다.
     @MainActor var isTyping: Bool { (window?.firstResponder as? NSTextView)?.isEditable == true }

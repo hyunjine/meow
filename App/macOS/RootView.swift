@@ -14,7 +14,7 @@ struct RootView: View {
                 } actions: {
                     SettingsLink { Text("설정 열기") }.buttonStyle(.borderedProminent)
                 }
-                .gesture(WindowDragGesture())
+                .titleBarGestures()
             } else {
                 HStack(spacing: 0) {
                     Sidebar(app: app).frame(width: 240)
@@ -96,6 +96,7 @@ private struct Sidebar: View {
         }
         .font(.system(size: 13))
         .padding(.horizontal, 10)
+        .background(alignment: .top) { Color.clear.frame(height: 52).titleBarGestures() }
         .background(Color(hex: 0xF1F1F1).gesture(WindowDragGesture()))
     }
 }
@@ -111,6 +112,7 @@ private struct Toolbar: View {
                 if let subtitle = app.screen.subtitle { Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary) }
             }
             .lineLimit(1)
+            .allowsHitTesting(false)
             Spacer()
             if let state = app.syncState(app.screen) {
                 HStack(spacing: 8) {
@@ -122,6 +124,7 @@ private struct Toolbar: View {
                     .font(.system(size: 11))
                 }
                 .accessibilityElement(children: .combine)
+                .allowsHitTesting(false)
                 Button { app.sync(app.screen) } label: {
                     ZStack {
                         Label("동기화", systemImage: "arrow.clockwise").opacity(state.isLoading ? 0 : 1)
@@ -141,6 +144,6 @@ private struct Toolbar: View {
         }
         .padding(.horizontal, Metric.pageMargin)
         .frame(height: 52)
-        .background(Color.white.gesture(WindowDragGesture()))
+        .background(Color.white.titleBarGestures())
     }
 }
