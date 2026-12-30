@@ -7,6 +7,11 @@ struct MeowApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var app = AppModel()
 
+    init() {
+        // 스크롤 막대는 스크롤할 때만 보인다 (마우스를 쓰면 늘 보이는 시스템 기본값 대신).
+        UserDefaults.standard.set("WhenScrolling", forKey: "AppleShowScrollBars")
+    }
+
     var body: some Scene {
         Window("Meow", id: "main") {
             RootView(app: app)

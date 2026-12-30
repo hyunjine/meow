@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GitHubScreen: View {
     let session: GitHubSession
+    @Environment(\.pageInset) private var inset
 
     var body: some View {
         Group {
@@ -11,8 +12,8 @@ struct GitHubScreen: View {
                     banners
                     HomeContent(session: session)
                 }
-                .padding(.horizontal, Metric.pageMargin)
-                .padding(.top, 8)
+                .padding(.horizontal, inset)
+                .padding(.top, 16)
             } else if let failure = session.dashboard.failure, !session.dashboard.isLoading {
                 SettingsOpener { open in LoadFailureView(failure: failure, retry: session.dashboard.refresh, openSettings: open) }
             } else {
@@ -94,6 +95,14 @@ private struct HomeContent: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .environment(\.emptyStateShift, emptyShift)
+    }
+
+    /// 즐겨찾기 카드가 차지한 폭의 절반. 안내가 카드와 겹칠 만큼 좁으면 덜 당긴다.
+    private var emptyShift: CGFloat {
+        guard width >= 760 else { return 0 }
+        let side: CGFloat = 240 + 20
+        return min(side / 2, max((width - side - 440) / 2, 0))
     }
 }
 
@@ -164,6 +173,7 @@ private struct ItemRow: View {
 
 private struct FavoritesCard: View {
     let session: GitHubSession
+    @Environment(\.openURL) private var openURL
     @State private var dragging: String?
     @State private var dragOffset: CGFloat = 0
     @State private var order: [String]?
@@ -204,7 +214,14 @@ private struct FavoritesCard: View {
             Image(systemName: checked ? "checkmark.square.fill" : "square").font(.system(size: 15)).foregroundStyle(checked ? Color.blue : .secondary)
             Text(repoShortName(repo)).lineLimit(1).truncationMode(.middle).foregroundStyle(checked ? .primary : .secondary)
             Spacer(minLength: 0)
+            Button { open(repo) } label: {
+                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    .frame(width: 20, height: 20).contentShape(.rect)
+            }
+            .buttonStyle(.tap(in: .rect(cornerRadius: 5)))
+            .help("GitHub 에서 \(repoShortName(repo)) 열기")
             Text("\(session.dashboard.itemCount(repo))").font(.system(size: 12, weight: .semibold)).foregroundStyle(checked ? Color.blue : .secondary)
+                .frame(minWidth: 14, alignment: .trailing)
         }
         .font(.system(size: 13, weight: .medium))
         .padding(.horizontal, 10)
@@ -222,6 +239,11 @@ private struct FavoritesCard: View {
         .accessibilityValue(checked ? "체크됨" : "")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { session.toggleChecked(repo) }
+        .accessibilityAction(named: "GitHub 에서 열기") { open(repo) }
+    }
+
+    private func open(_ repo: String) {
+        if let url = URL(string: "https://github.com/\(repo)") { openURL(url) }
     }
 
     /// 이웃 줄의 절반을 넘으면 자리를 바꾼다. 놓을 때 저장한다.

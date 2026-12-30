@@ -24,8 +24,14 @@ struct ItemMeta: View {
     }
 }
 
+extension EnvironmentValues {
+    /// 빈 상태 안내를 왼쪽으로 당기는 거리. 맥은 즐겨찾기 카드 옆이 아니라 본문 전체의 가운데에 둔다.
+    @Entry var emptyStateShift: CGFloat = 0
+}
+
 /// 탭 하나의 내용: 오류 · 빈 상태 · 목록.
 struct ItemList<Row: View>: View {
+    @Environment(\.emptyStateShift) private var shift
     let session: GitHubSession
     let tab: HomeTab
     var spacing: CGFloat
@@ -48,6 +54,7 @@ struct ItemList<Row: View>: View {
                     Button("다시 시도") { session.dashboard.refresh() }.buttonStyle(.borderedProminent)
                 }
                 .textSelection(.enabled)
+                .offset(x: -shift)
             } else {
                 empty(tab.emptyText.symbol, tab.emptyText.title, tab.emptyText.message)
             }
@@ -66,7 +73,7 @@ struct ItemList<Row: View>: View {
     }
 
     private func empty(_ symbol: String, _ title: String, _ message: String) -> some View {
-        ContentUnavailableView(title, systemImage: symbol, description: Text(message)).textSelection(.enabled).frame(maxWidth: .infinity)
+        ContentUnavailableView(title, systemImage: symbol, description: Text(message)).textSelection(.enabled).frame(maxWidth: .infinity).offset(x: -shift)
     }
 }
 

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct RootView: View {
     let app: AppModel
+    /// 사이드바를 뺀 자리의 폭.
+    @State private var detailWidth: CGFloat = 1200
 
     var body: some View {
         ZStack {
@@ -17,12 +19,14 @@ struct RootView: View {
                 .titleBarGestures()
             } else {
                 HStack(spacing: 0) {
-                    Sidebar(app: app).frame(width: 240)
+                    Sidebar(app: app).frame(width: Metric.sidebarWidth)
                     VStack(spacing: 0) {
                         Toolbar(app: app)
                         page.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .background(.white)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
+                    .environment(\.pageInset, PageColumn.inset(in: detailWidth))
                 }
             }
             if let session = app.github { GitHubOverlays(app: app, session: session) }
@@ -104,15 +108,14 @@ private struct Sidebar: View {
 /// 화면 네 개가 함께 쓰는 도구 막대.
 private struct Toolbar: View {
     let app: AppModel
+    @Environment(\.pageInset) private var inset
 
     var body: some View {
+        // 제목 줄은 화면마다 같은 자리에 둔다. 부제는 그 아래에 붙고, 없는 화면도 자리는 남긴다.
+        VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(app.screen.title).font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
-                if let subtitle = app.screen.subtitle { Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary) }
-            }
-            .lineLimit(1)
-            .allowsHitTesting(false)
+            Text(app.screen.title).font(.system(size: 22, weight: .bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+                .allowsHitTesting(false)
             Spacer()
             if let state = app.syncState(app.screen) {
                 HStack(spacing: 8) {
@@ -142,8 +145,13 @@ private struct Toolbar: View {
                 .accessibilityLabel(state.isLoading ? "동기화 중" : "동기화")
             }
         }
-        .padding(.horizontal, Metric.pageMargin)
-        .frame(height: 52)
+        .frame(height: 28)
+            Text(app.screen.subtitle ?? " ").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).frame(height: 15)
+                .allowsHitTesting(false).accessibilityHidden(app.screen.subtitle == nil)
+        }
+        .padding(.horizontal, inset)
+        // 위쪽 빈 띠도 창을 끄는 자리다.
+        .padding(.top, 76)
         .background(Color.white.titleBarGestures())
     }
 }
