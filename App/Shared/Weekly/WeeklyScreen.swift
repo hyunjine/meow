@@ -39,7 +39,7 @@ struct WeeklyScreen: View {
         #if os(macOS)
         HStack(alignment: .top, spacing: 20) {
             if !model.weeks.isEmpty {
-                VStack(spacing: 2) { ForEach(model.weeks) { WeekRow(week: $0, select: model.select) } }.panel(padding: 8).frame(width: 240)
+                VStack(spacing: 2) { ForEach(model.weeks) { WeekRow(week: $0, select: model.select) } }.panel(padding: 8).frame(width: Metric.sideListWidth)
             }
             document
         }
@@ -292,7 +292,7 @@ private struct CardHeader: View {
         #endif
     }
 
-    private var name: some View { Text(title).font(.system(size: 17, weight: .bold)).textSelection(.enabled).accessibilityAddTraits(.isHeader) }
+    private var name: some View { Text(title).font(Metric.heading).textSelection(.enabled).accessibilityAddTraits(.isHeader) }
 }
 
 /// 실적 · 계획 두 줄 표. 맥은 이름이 왼쪽, 아이폰은 위에 온다.
@@ -327,7 +327,8 @@ private struct RowTable<ResultCell: View, PlanCell: View>: View {
                 if isDraft { ChipView(Chip("초안", .orange)) }
             }
             .padding(14)
-            .frame(width: 200, alignment: .leading).frame(maxHeight: .infinity, alignment: .top)
+            // 좁은 창에서는 입력칸과 반씩 나눈다.
+            .frame(maxWidth: 232, maxHeight: .infinity, alignment: .topLeading)
             .background(Color.black.opacity(0.035))
             cell()
         }
@@ -393,7 +394,7 @@ private struct NameForm: View {
             Text("주간회의 문서 표에서 내 행을 찾을 때 써요. 표에 적힌 이름 그대로 입력해 주세요").font(Metric.body).foregroundStyle(.secondary)
             #if os(macOS)
             HStack(spacing: 8) {
-                field.textFieldStyle(.roundedBorder).controlSize(.large).frame(width: 280)
+                field.textFieldStyle(.roundedBorder).controlSize(.large).frame(width: 300)
                 Button("저장", action: save).primaryButton().disabled(isBlank)
                 if model.reportName != nil { Button("취소", action: model.cancelEditingName).buttonStyle(.link).pointerStyle(.link) }
             }

@@ -50,12 +50,15 @@ extension Tint {
 /// 플랫폼마다 다른 글자 크기 · 여백.
 enum Metric {
     #if os(macOS)
-    static let chip = Font.system(size: 11, weight: .semibold)
-    static let meta = Font.system(size: 11)
-    static let rowTitle = Font.system(size: 14, weight: .semibold)
-    static let detailTitle = Font.system(size: 20, weight: .bold)
-    static let body = Font.system(size: 13)
-    static let code = Font.system(size: 11, design: .monospaced)
+    static let chip = Font.system(size: 12, weight: .semibold)
+    static let meta = Font.system(size: 13)
+    static let rowTitle = Font.system(size: 16, weight: .semibold)
+    static let heading = Font.system(size: 19, weight: .bold)
+    static let detailTitle = Font.system(size: 22, weight: .bold)
+    static let body = Font.system(size: 15)
+    static let code = Font.system(size: 13, design: .monospaced)
+    /// 본문 왼쪽 목록 (즐겨찾기 · 주차) 폭.
+    static let sideListWidth: CGFloat = 260
     static let pageMargin: CGFloat = 24
     static let sidebarWidth: CGFloat = 240
     static let bannerRadius: CGFloat = 12
@@ -63,6 +66,7 @@ enum Metric {
     static let chip = Font.system(size: 12, weight: .semibold)
     static let meta = Font.system(size: 13)
     static let rowTitle = Font.system(size: 17, weight: .semibold)
+    static let heading = Font.system(size: 17, weight: .bold)
     static let detailTitle = Font.system(size: 20, weight: .semibold)
     static let body = Font.system(size: 15)
     static let code = Font.system(size: 12, design: .monospaced)

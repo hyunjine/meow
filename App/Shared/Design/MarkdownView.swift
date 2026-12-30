@@ -85,11 +85,7 @@ private struct MarkdownBlocks: View {
     }
 
     private func heading(_ level: Int) -> Font {
-        #if os(macOS)
-        let sizes: [CGFloat] = [20, 17, 15]
-        #else
         let sizes: [CGFloat] = [22, 19, 17]
-        #endif
         return level <= 3 ? .system(size: sizes[level - 1], weight: .semibold) : Metric.body.weight(.semibold)
     }
 

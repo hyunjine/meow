@@ -34,6 +34,7 @@ struct RootView: View {
                 LightboxView(target: target) { app.lightbox = $0 } close: { app.lightbox = nil }.transition(.opacity)
             }
         }
+        .font(Metric.body)
         .ignoresSafeArea()
         .animation(.easeOut(duration: 0.15), value: app.lightbox == nil)
         .environment(\.cafeteriaPhotos, app.cafeteriaPhotos)
@@ -58,7 +59,7 @@ private struct Sidebar: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 Image(.appLogo).resizable().frame(width: 28, height: 28)
-                Text("Meow").font(.system(size: 14, weight: .semibold))
+                Text("Meow").font(.system(size: 16, weight: .semibold))
             }
             .padding(.horizontal, 8)
             .padding(.top, 58)
@@ -73,7 +74,7 @@ private struct Sidebar: View {
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 8)
-                    .frame(height: 30)
+                    .frame(height: 34)
                     .background(selected ? Color.primary.opacity(0.08) : .clear, in: .rect(cornerRadius: 8))
                     .contentShape(.rect)
                 }
@@ -98,7 +99,7 @@ private struct Sidebar: View {
             .padding(.horizontal, 6)
             .padding(.bottom, 12)
         }
-        .font(.system(size: 13))
+        .font(.system(size: 15))
         .padding(.horizontal, 10)
         .background(alignment: .top) { Color.clear.frame(height: 52).titleBarGestures() }
         .background(Color(hex: 0xF1F1F1).gesture(WindowDragGesture()))
@@ -114,7 +115,7 @@ private struct Toolbar: View {
         // 제목 줄은 화면마다 같은 자리에 둔다. 부제는 그 아래에 붙고, 없는 화면도 자리는 남긴다.
         VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 14) {
-            Text(app.screen.title).font(.system(size: 22, weight: .bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Text(app.screen.title).font(.system(size: 26, weight: .bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
                 .allowsHitTesting(false)
             Spacer()
             if let state = app.syncState(app.screen) {
@@ -124,7 +125,7 @@ private struct Toolbar: View {
                         Text(state.label).foregroundStyle(.secondary)
                         Text(state.value).fontWeight(.semibold)
                     }
-                    .font(.system(size: 11))
+                    .font(.system(size: 13))
                 }
                 .accessibilityElement(children: .combine)
                 .allowsHitTesting(false)
@@ -133,10 +134,10 @@ private struct Toolbar: View {
                         Label("동기화", systemImage: "arrow.clockwise").opacity(state.isLoading ? 0 : 1)
                         if state.isLoading { ProgressView().controlSize(.small).tint(.white) }
                     }
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
-                    .frame(height: 24)
+                    .frame(height: 30)
                     .background(.blue, in: .rect(cornerRadius: 6))
                 }
                 .buttonStyle(.tap(in: .rect(cornerRadius: 6), cover: Cover.filled))
@@ -145,8 +146,8 @@ private struct Toolbar: View {
                 .accessibilityLabel(state.isLoading ? "동기화 중" : "동기화")
             }
         }
-        .frame(height: 28)
-            Text(app.screen.subtitle ?? " ").font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1).frame(height: 15)
+        .frame(height: 34)
+            Text(app.screen.subtitle ?? " ").font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1).frame(height: 18)
                 .allowsHitTesting(false).accessibilityHidden(app.screen.subtitle == nil)
         }
         .padding(.horizontal, inset)

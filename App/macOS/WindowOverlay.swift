@@ -51,7 +51,7 @@ struct CloseButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
+            Image(systemName: "xmark").font(.system(size: 13, weight: .semibold))
                 .frame(width: 24, height: 24).background(.primary.opacity(0.05), in: .circle).contentShape(.circle)
         }
         .buttonStyle(.tap(in: .circle))

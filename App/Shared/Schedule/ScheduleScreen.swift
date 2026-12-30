@@ -63,21 +63,19 @@ private struct DayColumn: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text(day.weekdayName).fontWeight(.bold)
-                Text(day.short).foregroundStyle(isToday ? .white : .secondary)
-                if isToday {
-                    Text("오늘").fixedSize().font(Metric.chip).foregroundStyle(.blue).padding(.horizontal, 8).padding(.vertical, 2).background(.white, in: .capsule)
-                }
-                Spacer(minLength: 0)
-                if people > 0 { Text("\(people)명").fontWeight(.medium).foregroundStyle(isToday ? .white : .secondary) }
+            // 칸이 좁으면 날짜를 자르지 않고 "오늘" · 인원 순으로 뺀다. 오늘은 파란 바탕, 인원은 아래 카드로도 안다.
+            ViewThatFits(in: .horizontal) {
+                header(showsToday: isToday)
+                header(showsToday: false)
+                header(showsToday: false, showsCount: false)
             }
             .font(Metric.body)
             .lineLimit(1)
             .foregroundStyle(isToday ? .white : .primary)
-            .padding(.horizontal, isToday ? 10 : 2).padding(.vertical, isToday ? 7 : 2)
+            .padding(.horizontal, isToday ? 8 : 2).padding(.vertical, isToday ? 7 : 2)
             .background(isToday ? .blue : .clear, in: .rect(cornerRadius: headerRadius))
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(headerLabel)
             .accessibilityAddTraits(.isHeader)
 
             if absences.isEmpty {
@@ -99,6 +97,22 @@ private struct DayColumn: View {
                 RoundedRectangle(cornerRadius: radius).strokeBorder(Color.hairline)
                 #endif
             }
+        }
+    }
+
+    private var headerLabel: String {
+        "\(day.weekdayName) \(day.short)" + (isToday ? ", 오늘" : "") + (people > 0 ? ", \(people)명" : "")
+    }
+
+    private func header(showsToday: Bool, showsCount: Bool = true) -> some View {
+        HStack(spacing: 5) {
+            Text(day.weekdayName).fontWeight(.bold)
+            Text(day.short).foregroundStyle(isToday ? .white : .secondary)
+            if showsToday {
+                Text("오늘").font(Metric.chip).foregroundStyle(.blue).padding(.horizontal, 6).padding(.vertical, 2).background(.white, in: .capsule)
+            }
+            Spacer(minLength: 0)
+            if showsCount, people > 0 { Text("\(people)명").fontWeight(.medium).foregroundStyle(isToday ? .white : .secondary) }
         }
     }
 }

@@ -61,7 +61,7 @@ private struct DetailPanel: View {
         }
         .padding(.horizontal, 25)
         .padding(.vertical, 21)
-        .frame(width: 760)
+        .frame(width: 820)
         .frame(minHeight: 360, maxHeight: .infinity)
     }
 }
@@ -74,8 +74,8 @@ private struct MergePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("PR #\(draft.item.number) 머지").font(.system(size: 15, weight: .bold))
-                Text(draft.item.title).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(2)
+                Text("PR #\(draft.item.number) 머지").font(.system(size: 17, weight: .bold))
+                Text(draft.item.title).font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(2)
             }
             HStack(spacing: 10) {
                 Text("머지 방식").fontWeight(.medium)
@@ -102,7 +102,7 @@ private struct MergePanel: View {
                         .font(Metric.code)
                         .scrollContentBackground(.hidden)
                         .padding(6)
-                        .frame(height: 150)
+                        .frame(height: 170)
                         .overlay(alignment: .topLeading) {
                             if draft.message.isEmpty { Text("선택 사항").foregroundStyle(.tertiary).padding(.leading, 11).padding(.top, 6).allowsHitTesting(false) }
                         }
@@ -110,23 +110,23 @@ private struct MergePanel: View {
                 }
             }
             HStack(spacing: 8) {
-                Text("⌘Enter 머지 · Esc 닫기").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text("⌘Enter 머지 · Esc 닫기").font(.system(size: 13)).foregroundStyle(.secondary)
                 Spacer()
                 Button("취소", action: close)
                 Button { submit() } label: {
                     Text("\(draft.method.label) 머지").fontWeight(.medium)
                         .foregroundStyle(draft.canSubmit ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                        .padding(.horizontal, 14).frame(height: 24)
+                        .padding(.horizontal, 14).frame(height: 30)
                         .background(draft.canSubmit ? AnyShapeStyle(Color.mergeGreen) : AnyShapeStyle(.primary.opacity(0.1)), in: .rect(cornerRadius: 6))
                 }
                 .buttonStyle(.tap(in: .rect(cornerRadius: 6), cover: Cover.filled))
                 .disabled(!draft.canSubmit)
             }
         }
-        .font(.system(size: 13))
+        .font(.system(size: 15))
         .padding(.horizontal, 25)
         .padding(.vertical, 22)
-        .frame(width: 560)
+        .frame(width: 620)
         .onAppear { titleFocused = true }
         .onKeys { event in
             guard event.keyCode == Key.enter, event.modifierFlags.contains(.command) else { return false }
@@ -152,7 +152,7 @@ private struct RepoManager: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("레포 즐겨찾기").font(.system(size: 15, weight: .bold))
+                Text("레포 즐겨찾기").font(.system(size: 17, weight: .bold))
                 Spacer()
                 CloseButton(action: close)
             }
@@ -169,19 +169,19 @@ private struct RepoManager: View {
                 }
             }
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .frame(height: 32)
             .overlay { Capsule().strokeBorder(searchFocused ? .blue.opacity(0.6) : .hairline) }
-            list.frame(height: 330)
+            list.frame(height: 378)
             HStack {
-                Text("별을 누르면 즐겨찾기에 추가돼요 · 즐겨찾기한 레포만 알림이 와요").font(.system(size: 11)).foregroundStyle(.secondary)
+                Text("별을 누르면 즐겨찾기에 추가돼요 · 즐겨찾기한 레포만 알림이 와요").font(.system(size: 13)).foregroundStyle(.secondary)
                 Spacer()
                 Button("완료", action: close).buttonStyle(.borderedProminent)
             }
         }
-        .font(.system(size: 13))
+        .font(.system(size: 15))
         .padding(.horizontal, 25)
         .padding(.vertical, 22)
-        .frame(width: 580)
+        .frame(width: 640)
         .onAppear { searchFocused = true }
     }
 
@@ -211,10 +211,10 @@ private struct RepoRow: View {
                 Text(repoShortName(repo)).fontWeight(.medium).lineLimit(1)
                 ChipView(catalog.ownerChip(repo))
                 Spacer()
-                Image(systemName: favorite ? "star.fill" : "star").font(.system(size: 15)).foregroundStyle(favorite ? .yellow : .secondary)
+                Image(systemName: favorite ? "star.fill" : "star").font(.system(size: 17)).foregroundStyle(favorite ? .yellow : .secondary)
             }
             .padding(.horizontal, 10)
-            .frame(height: 37)
+            .frame(height: 42)
             .contentShape(.rect)
         }
         .buttonStyle(.tap(in: .rect(cornerRadius: 6)))
