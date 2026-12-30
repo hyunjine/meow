@@ -1,6 +1,11 @@
 import MeowCore
 import SwiftUI
 
+extension EnvironmentValues {
+    /// 본문 좌우 여백. 맥은 창 크기에 따라 본문 기둥을 가운데 두느라 달라진다.
+    @Entry var pageInset = Metric.pageMargin
+}
+
 /// 화면 하나의 스크롤 영역. 아이폰은 맨 위에 부제 · 동기화 상태를 두고 당겨서 새로고침한다 (맥은 도구 막대가 맡는다).
 struct Page<Content: View>: View {
     let app: AppModel
@@ -8,12 +13,13 @@ struct Page<Content: View>: View {
     /// 입력하는 동안에는 키보드를 내리려고 끌어도 새로고침하지 않는다.
     var isPullPaused = false
     @ViewBuilder let content: Content
+    @Environment(\.pageInset) private var inset
 
     var body: some View {
         #if os(macOS)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) { content }
-                .padding(.horizontal, Metric.pageMargin).padding(.top, 8).padding(.bottom, 24)
+                .padding(.horizontal, inset).padding(.top, 16).padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         #else

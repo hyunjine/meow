@@ -3,6 +3,7 @@ import SwiftUI
 
 struct GitHubScreen: View {
     let session: GitHubSession
+    @Environment(\.pageInset) private var inset
 
     var body: some View {
         Group {
@@ -11,8 +12,8 @@ struct GitHubScreen: View {
                     banners
                     HomeContent(session: session)
                 }
-                .padding(.horizontal, Metric.pageMargin)
-                .padding(.top, 8)
+                .padding(.horizontal, inset)
+                .padding(.top, 16)
             } else if let failure = session.dashboard.failure, !session.dashboard.isLoading {
                 SettingsOpener { open in LoadFailureView(failure: failure, retry: session.dashboard.refresh, openSettings: open) }
             } else {

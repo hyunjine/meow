@@ -3,6 +3,8 @@ import SwiftUI
 
 struct RootView: View {
     let app: AppModel
+    /// 사이드바를 뺀 자리의 폭.
+    @State private var detailWidth: CGFloat = 1200
 
     var body: some View {
         ZStack {
@@ -17,12 +19,14 @@ struct RootView: View {
                 .titleBarGestures()
             } else {
                 HStack(spacing: 0) {
-                    Sidebar(app: app).frame(width: 240)
+                    Sidebar(app: app).frame(width: Metric.sidebarWidth)
                     VStack(spacing: 0) {
                         Toolbar(app: app)
                         page.frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                     .background(.white)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { detailWidth = $0 }
+                    .environment(\.pageInset, PageColumn.inset(in: detailWidth))
                 }
             }
             if let session = app.github { GitHubOverlays(app: app, session: session) }
@@ -104,12 +108,13 @@ private struct Sidebar: View {
 /// 화면 네 개가 함께 쓰는 도구 막대.
 private struct Toolbar: View {
     let app: AppModel
+    @Environment(\.pageInset) private var inset
 
     var body: some View {
         HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(app.screen.title).font(.system(size: 15, weight: .semibold)).accessibilityAddTraits(.isHeader)
-                if let subtitle = app.screen.subtitle { Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.screen.title).font(.system(size: 22, weight: .bold)).accessibilityAddTraits(.isHeader)
+                if let subtitle = app.screen.subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary) }
             }
             .lineLimit(1)
             .allowsHitTesting(false)
@@ -142,8 +147,10 @@ private struct Toolbar: View {
                 .accessibilityLabel(state.isLoading ? "동기화 중" : "동기화")
             }
         }
-        .padding(.horizontal, Metric.pageMargin)
-        .frame(height: 52)
+        .padding(.horizontal, inset)
+        .frame(height: 60)
+        // 제목이 사이드바의 Meow 줄과 같은 높이에 온다. 위쪽 빈 띠도 창을 끄는 자리다.
+        .padding(.top, 42)
         .background(Color.white.titleBarGestures())
     }
 }

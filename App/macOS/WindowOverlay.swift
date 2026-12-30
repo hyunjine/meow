@@ -9,18 +9,40 @@ struct WindowOverlay<Content: View>: View {
     var body: some View {
         ZStack {
             Color.black.opacity(0.32).contentShape(.rect).onTapGesture(perform: close).accessibilityHidden(true)
-            content
-                .background { RoundedRectangle(cornerRadius: 16).fill(.white).shadow(color: .black.opacity(0.25), radius: 30, y: 12) }
-                // 안쪽 빈 곳을 눌러도 닫히지 않게 한다.
-                .contentShape(.rect)
-                .onTapGesture {}
-                .accessibilityAddTraits(.isModal)
-                .padding(.vertical, 60)
+            ColumnCenter(sidebar: Metric.sidebarWidth, margin: Metric.pageMargin) {
+                content
+                    .background { RoundedRectangle(cornerRadius: 16).fill(.white).shadow(color: .black.opacity(0.25), radius: 30, y: 12) }
+                    // 안쪽 빈 곳을 눌러도 닫히지 않게 한다.
+                    .contentShape(.rect)
+                    .onTapGesture {}
+                    .accessibilityAddTraits(.isModal)
+                    .padding(.vertical, 60)
+            }
         }
         .onKeys { event in
             guard event.keyCode == Key.escape else { return false }
             close()
             return true
+        }
+    }
+}
+
+/// 덧창을 본문 기둥과 같은 축(사이드바를 뺀 자리의 가운데)에 둔다. 그 자리에 안 들어가면 창 가운데.
+private struct ColumnCenter: Layout {
+    let sidebar: CGFloat
+    let margin: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let room = bounds.width - sidebar
+        for view in subviews {
+            let size = view.sizeThatFits(ProposedViewSize(bounds.size))
+            let fits = size.width + margin * 2 <= room
+            let x = fits ? bounds.minX + sidebar + room / 2 : bounds.midX
+            view.place(at: CGPoint(x: x, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
         }
     }
 }

@@ -255,3 +255,22 @@ private struct StubListener: RealtimeListening {
         #expect(await loader.data("https://x.dev/a.png") == Data("ok".utf8))
     }
 }
+
+@Suite struct PageColumnTests {
+    /// (사이드바를 뺀 자리, 본문 폭). 디자인 N-01 의 표와 같다.
+    @Test(arguments: [(758.0, 710.0), (958, 900), (1198, 958), (1270, 1016), (1486, 1189), (1678, 1342), (2318, 1360)])
+    func widthFollowsWindow(available: Double, expected: Double) {
+        #expect(Double(PageColumn.width(in: CGFloat(available))) == expected)
+    }
+
+    @Test func keepsMarginsAndNeverOverflows() {
+        #expect(PageColumn.inset(in: 758) == 24)
+        #expect(PageColumn.inset(in: 2318) == 479)
+        #expect(PageColumn.inset(in: 30) == 15)
+        for available in stride(from: 0.0, through: 4000, by: 7) {
+            let width = PageColumn.width(in: available)
+            #expect(width >= 0 && width <= available)
+            if available >= 48 { #expect(PageColumn.inset(in: available) >= 24 - 0.5) }
+        }
+    }
+}

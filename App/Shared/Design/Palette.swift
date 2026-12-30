@@ -57,6 +57,7 @@ enum Metric {
     static let body = Font.system(size: 13)
     static let code = Font.system(size: 11, design: .monospaced)
     static let pageMargin: CGFloat = 24
+    static let sidebarWidth: CGFloat = 240
     static let bannerRadius: CGFloat = 12
     #else
     static let chip = Font.system(size: 12, weight: .semibold)
