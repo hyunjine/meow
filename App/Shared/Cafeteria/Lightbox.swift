@@ -168,7 +168,7 @@ struct LightboxView: View {
     private func topBar(_ photo: CafeteriaPhoto) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 16, weight: .bold)).accessibilityAddTraits(.isHeader)
+                Text(title).font(Metric.heading).accessibilityAddTraits(.isHeader)
                 if !subtitle.isEmpty { Text(subtitle).font(Metric.meta).foregroundStyle(.white.opacity(0.7)) }
             }
             .lineLimit(1)

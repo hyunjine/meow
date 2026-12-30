@@ -18,9 +18,9 @@ struct SettingsWindow: View {
             microsoft
             supabase
         }
-        .font(.system(size: 13))
+        .font(.system(size: 15))
         .padding(20)
-        .frame(width: 600)
+        .frame(width: 680)
         .fixedSize(horizontal: false, vertical: true)
         .background(.white)
         .navigationTitle("설정")
@@ -103,17 +103,17 @@ struct SettingsWindow: View {
                 .buttonBorderShape(.roundedRectangle(radius: 6))
                 .padding(.horizontal, 12)
                 .background(Color.black.opacity(0.035), in: .rect(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 6, content: footer).font(.system(size: 11)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6, content: footer).font(.system(size: 13)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func row(_ label: String? = nil, @ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: 8) {
-            if let label { Text(label).fontWeight(.medium).frame(width: 75, alignment: .leading).accessibilityHidden(true) }
+            if let label { Text(label).fontWeight(.medium).frame(width: 84, alignment: .leading).accessibilityHidden(true) }
             content()
         }
-        .frame(height: 42)
+        .frame(height: 46)
     }
 }
 

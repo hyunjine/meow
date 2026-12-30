@@ -86,7 +86,7 @@ struct WeekBar<Extra: View>: View {
     @ViewBuilder private var range: some View {
         arrow("이전 주", "chevron.left", -7)
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(monday.workWeekLabel).font(.system(size: 17, weight: .bold))
+            Text(monday.workWeekLabel).font(Metric.heading)
             Text("W\(monday.isoWeek)").font(Metric.body).foregroundStyle(.secondary)
         }
         .lineLimit(1).fixedSize()
@@ -113,7 +113,7 @@ extension View {
     /// 회색(맥) · 유리(아이폰) 보조 버튼.
     func secondaryButton() -> some View {
         #if os(macOS)
-        font(.system(size: 13, weight: .medium)).buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 6)).controlSize(.large)
+        font(Metric.body.weight(.medium)).buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 6)).controlSize(.large)
         #else
         font(.subheadline.weight(.semibold)).tint(.primary).buttonStyle(.glass).touchTarget()
         #endif
@@ -122,7 +122,7 @@ extension View {
     /// 파란 주 버튼.
     func primaryButton() -> some View {
         #if os(macOS)
-        buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 6)).controlSize(.large)
+        font(Metric.body.weight(.medium)).buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 6)).controlSize(.large)
         #else
         font(.body.weight(.semibold)).buttonStyle(.glassProminent)
         #endif
@@ -174,7 +174,7 @@ struct StateMessage<Actions: View>: View {
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.secondary).accessibilityHidden(true)
             VStack(spacing: 6) {
-                Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(isError ? .red : .primary)
+                Text(title).font(Metric.heading).foregroundStyle(isError ? .red : .primary)
                 if let message { Text(message).font(Metric.body).foregroundStyle(.secondary) }
             }
             .multilineTextAlignment(.center)
@@ -229,7 +229,7 @@ struct ConnectMicrosoft: View {
         let state = app.microsoft.state
         VStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.secondary).accessibilityHidden(true)
-            Text(title).font(.system(size: 17, weight: .bold)).frame(maxWidth: 300)
+            Text(title).font(Metric.heading).frame(maxWidth: 300)
             switch state {
             case .connecting: Text(Self.connectingGuide).font(Metric.body).foregroundStyle(.secondary)
             case .failed(let message): Text(message).font(Metric.body).foregroundStyle(.red).textSelection(.enabled)

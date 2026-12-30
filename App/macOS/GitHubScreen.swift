@@ -68,12 +68,12 @@ private struct HomeContent: View {
     var body: some View {
         HStack(alignment: .top, spacing: 20) {
             // 좁으면 카드만 숨긴다. 체크 상태는 그대로 적용된다.
-            if width >= 760 { FavoritesCard(session: session).frame(width: 240) }
+            if width >= 760 { FavoritesCard(session: session).frame(width: Metric.sideListWidth) }
             VStack(alignment: .leading, spacing: 14) {
-                FlowLayout(spacing: 8) {
+                FlowLayout(spacing: 6) {
                     ForEach(HomeTab.allCases) { TabChip(session: session, tab: $0) }
                     if session.tab == .section(.newComments) {
-                        Button("모두 확인") { session.dashboard.markCommentsSeen() }.buttonStyle(.borderless).fontWeight(.semibold).frame(height: 29)
+                        Button("모두 확인") { session.dashboard.markCommentsSeen() }.buttonStyle(.borderless).fontWeight(.semibold).frame(height: 34)
                     }
                 }
                 ScrollViewReader { proxy in
@@ -101,7 +101,7 @@ private struct HomeContent: View {
     /// 즐겨찾기 카드가 차지한 폭의 절반. 안내가 카드와 겹칠 만큼 좁으면 덜 당긴다.
     private var emptyShift: CGFloat {
         guard width >= 760 else { return 0 }
-        let side: CGFloat = 240 + 20
+        let side = Metric.sideListWidth + 20
         return min(side / 2, max((width - side - 440) / 2, 0))
     }
 }
@@ -113,18 +113,18 @@ private struct TabChip: View {
     var body: some View {
         let selected = session.tab == tab
         Button { session.tab = tab } label: {
-            HStack(spacing: 7) {
+            HStack(spacing: 6) {
                 Text(tab.label)
                 Text("\(session.dashboard.items(tab).count)").fixedSize()
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(selected ? .white : .blue)
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .background(selected ? .white.opacity(0.25) : .blue.opacity(0.14), in: .capsule)
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(.system(size: 15, weight: .medium))
             .foregroundStyle(selected ? .white : .primary)
-            .padding(.leading, 14).padding(.trailing, 8)
-            .frame(height: 29)
+            .padding(.leading, 12).padding(.trailing, 6)
+            .frame(height: 34)
             .background(selected ? AnyShapeStyle(.blue) : AnyShapeStyle(.primary.opacity(0.05)), in: .capsule)
             .overlay(alignment: .topTrailing) {
                 if session.hasUnread(tab) {
@@ -177,7 +177,7 @@ private struct FavoritesCard: View {
     @State private var dragging: String?
     @State private var dragOffset: CGFloat = 0
     @State private var order: [String]?
-    private static let step: CGFloat = 36
+    private static let step: CGFloat = 40
 
     var body: some View {
         let prefs = session.dashboard.prefs
@@ -188,12 +188,12 @@ private struct FavoritesCard: View {
                 Spacer()
                 Button("관리") { session.isManagingRepos = true }.buttonStyle(.tap(in: .rect)).foregroundStyle(.blue).fontWeight(.semibold)
             }
-            .font(.system(size: 12))
+            .font(.system(size: 14))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
-            .frame(height: 30)
+            .frame(height: 32)
             if prefs.favorites.isEmpty {
-                Text("관리에서 레포를 즐겨찾기해 보세요").font(.system(size: 12)).foregroundStyle(.secondary).padding(10)
+                Text("관리에서 레포를 즐겨찾기해 보세요").font(.system(size: 14)).foregroundStyle(.secondary).padding(10)
             } else {
                 ScrollView {
                     VStack(spacing: 4) {
@@ -211,21 +211,21 @@ private struct FavoritesCard: View {
 
     private func row(_ repo: String, checked: Bool) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: checked ? "checkmark.square.fill" : "square").font(.system(size: 15)).foregroundStyle(checked ? Color.blue : .secondary)
+            Image(systemName: checked ? "checkmark.square.fill" : "square").font(.system(size: 17)).foregroundStyle(checked ? Color.blue : .secondary)
             Text(repoShortName(repo)).lineLimit(1).truncationMode(.middle).foregroundStyle(checked ? .primary : .secondary)
             Spacer(minLength: 0)
             Button { open(repo) } label: {
-                Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                    .frame(width: 20, height: 20).contentShape(.rect)
+                Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                    .frame(width: 22, height: 22).contentShape(.rect)
             }
             .buttonStyle(.tap(in: .rect(cornerRadius: 5)))
             .help("GitHub 에서 \(repoShortName(repo)) 열기")
-            Text("\(session.dashboard.itemCount(repo))").font(.system(size: 12, weight: .semibold)).foregroundStyle(checked ? Color.blue : .secondary)
+            Text("\(session.dashboard.itemCount(repo))").font(.system(size: 14, weight: .semibold)).foregroundStyle(checked ? Color.blue : .secondary)
                 .frame(minWidth: 14, alignment: .trailing)
         }
-        .font(.system(size: 13, weight: .medium))
+        .font(.system(size: 15, weight: .medium))
         .padding(.horizontal, 10)
-        .frame(height: 32)
+        .frame(height: 36)
         .background(dragging == repo ? .white : checked ? .blue.opacity(0.08) : .clear, in: .rect(cornerRadius: 6))
         .shadow(color: .black.opacity(dragging == repo ? 0.2 : 0), radius: 6, y: 2)
         .contentShape(.rect)
