@@ -67,7 +67,7 @@ private struct DayColumn: View {
                 Text(day.weekdayName).fontWeight(.bold)
                 Text(day.short).foregroundStyle(isToday ? .white : .secondary)
                 if isToday {
-                    Text("오늘").font(Metric.chip).foregroundStyle(.blue).padding(.horizontal, 8).padding(.vertical, 2).background(.white, in: .capsule)
+                    Text("오늘").fixedSize().font(Metric.chip).foregroundStyle(.blue).padding(.horizontal, 8).padding(.vertical, 2).background(.white, in: .capsule)
                 }
                 Spacer(minLength: 0)
                 if people > 0 { Text("\(people)명").fontWeight(.medium).foregroundStyle(isToday ? .white : .secondary) }
