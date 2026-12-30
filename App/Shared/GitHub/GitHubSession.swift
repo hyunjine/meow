@@ -34,10 +34,19 @@ final class GitHubSession {
     init(token: String, settings: AppSettings) {
         self.token = token
         let client = GitHubClient(token: token)
-        let dashboard = DashboardModel(loader: client, settings: settings)
+        var loader: any DashboardLoading = client
+        var service: any MergeService = client
+        var discussion: @Sendable (DiscussionTarget) async throws -> Discussion = { try await client.discussion($0) }
+        #if DEBUG
+        if SampleMicrosoft.isOn {
+            let sample = SampleGitHub()
+            (loader, service, discussion) = (sample, sample, { try await sample.discussion($0) })
+        }
+        #endif
+        let dashboard = DashboardModel(loader: loader, settings: settings)
         self.dashboard = dashboard
-        discussions = DiscussionStore { try await client.discussion($0) }
-        merge = MergeController(service: client) { dashboard.refresh() }
+        discussions = DiscussionStore(load: discussion)
+        merge = MergeController(service: service) { dashboard.refresh() }
         images = ImageLoader(token: token)
         connectRealtime(settings.supabase)
         dashboard.onUpdate = { [weak self] in self?.updated() }
@@ -48,7 +57,7 @@ final class GitHubSession {
     func connectRealtime(_ config: SupabaseConfig?) {
         #if DEBUG && (os(macOS) || targetEnvironment(simulator))
         // 개발본이 쓰던 앱의 구독 목록을 덮어쓰거나 레포에 웹훅을 만들지 않게, 켤 때만 연결한다.
-        guard ProcessInfo.processInfo.environment["MEOW_REALTIME"] != nil else { return }
+        guard ProcessInfo.processInfo.environment["MEOW_REALTIME"] != nil, !SampleMicrosoft.isOn else { return }
         #endif
         realtime = config.map {
             #if os(macOS)

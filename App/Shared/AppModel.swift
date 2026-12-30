@@ -79,7 +79,11 @@ final class AppModel {
         #else
         let presenter = InAppLogin()
         #endif
+        #if DEBUG
+        let settings = SampleMicrosoft.isOn ? SampleGitHub.settings() : AppSettings(secrets: Keychain(suffix: suffix), environment: environment)
+        #else
         let settings = AppSettings(secrets: Keychain(suffix: suffix), environment: environment)
+        #endif
         self.settings = settings
         #if DEBUG
         let store: any RefreshTokenStore = SampleMicrosoft.isOn ? SampleMicrosoft() : MicrosoftKeychain(suffix: suffix)
@@ -236,5 +240,8 @@ final class AppModel {
             DraftBuilder(github: GitHubClient(token: token), org: settings.org) { _ in nil }
             #endif
         }
+        #if DEBUG
+        if SampleMicrosoft.isOn { weekly.drafts = SampleGitHub() }
+        #endif
     }
 }

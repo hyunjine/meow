@@ -24,10 +24,10 @@ public actor SampleWeeklyDocuments: WeeklyDocuments {
         }
         let isThisWeek = start == monday
         let isEmpty = start == monday.adding(-21)
-        let results = isEmpty ? [] : isThisWeek ? written ?? [] : ["• meow", "- 주간 메뉴표 크게 보기 핀치 줌", "• linker", "- 캘린더 일정 누락 수정"]
-        return WeeklyRow(doc: doc, header: WeeklyHeader(title: "기술연구소_주간업무내용 공유 (Week \(doc.week)-\(doc.nextWeek))",
+        let results = isEmpty ? [] : isThisWeek ? written ?? [] : ["• cat-ios", "- 로그인 화면 개선", "• cat-api", "- 이미지 업로드 오류 수정"]
+        return WeeklyRow(doc: doc, header: WeeklyHeader(title: "주간업무내용 공유 (Week \(doc.week)-\(doc.nextWeek))",
                                                         result: column("실적", start), plan: column("계획", start.adding(7))),
-                         myName: name, found: name != "없음", results: results, plans: isEmpty || isThisWeek ? [] : ["• meow", "- 실시간 알림 안내 배너"], eTag: "v1")
+                         myName: name, found: name != "없음", results: results, plans: isEmpty || isThisWeek ? [] : ["• cat-ios", "- 검색 화면 개선"], eTag: "v1")
     }
 
     public func write(_ doc: WeekDoc, name: String, results: [String], plans: [String], eTag: String?) async throws -> String? {

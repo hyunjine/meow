@@ -36,7 +36,7 @@ xcrun simctl launch booted com.aivn.meow
 | 변수 | 값 |
 | --- | --- |
 | `MEOW_START_SCREEN` | `github` · `weeklyReport` · `attendance` · `cafeteria` (아이폰은 `settings` 도) |
-| `MEOW_SAMPLE` | 켜면 회사 계정 없이 예시 일정 · 주간 문서로 본다 (네트워크를 쓰지 않는다) |
+| `MEOW_SAMPLE` | 켜면 계정 없이 예시 데이터로 GitHub · 주간 보고 · 출근 화면을 본다. 스크린샷은 이걸로 찍는다 |
 | `MEOW_REALTIME` | 켜야 실시간 구독을 한다 (맥 · 시뮬레이터 개발본은 기본 꺼짐) |
 | `MEOW_NOTICE` | 맥: 불러온 항목으로 이 수만큼 시험 알림을 보낸다 |
 
